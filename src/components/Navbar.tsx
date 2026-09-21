@@ -23,8 +23,8 @@ const Navbar = () => {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-primary/90 backdrop-blur-sm">
       <div className="section-padding max-w-[1400px] mx-auto flex items-center justify-between h-16">
-        <a href="#" className="font-display text-primary-foreground text-2xl tracking-wider uppercase">
-          TrimSync
+        <a href="#" className="font-display text-primary-foreground text-2xl tracking-wider">
+          Avenue Barbers
         </a>
 
         {/* Desktop */}

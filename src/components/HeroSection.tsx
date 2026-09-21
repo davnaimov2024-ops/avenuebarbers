@@ -25,7 +25,7 @@ const HeroSection = () => {
       {/* Title — spanning full width, right-aligned */}
       <div className="relative z-10 section-padding pt-32 md:pt-40">
         <div className="max-w-[1400px] mx-auto">
-          <h1 className="font-display text-primary-foreground text-5xl sm:text-7xl md:text-[8rem] lg:text-[10rem] leading-[0.9] tracking-tight uppercase text-right">
+          <h1 className="font-display text-primary-foreground text-5xl sm:text-7xl md:text-[8rem] lg:text-[10rem] leading-[0.9] tracking-tight text-right">
             {t.hero.title.map((line, i) => (
               <span key={i} className="block">
                 {line}
