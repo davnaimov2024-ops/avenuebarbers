@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
-
-const navLinks = [
-  { label: "Services", href: "#services" },
-  { label: "Gallery", href: "#gallery" },
-  { label: "Testimonials", href: "#testimonials" },
-  { label: "Contact", href: "#contact" },
-];
+import { useLanguage } from "@/i18n/LanguageContext";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
+  const { t } = useLanguage();
+
+  const navLinks = [
+    { label: t.nav.services, href: "#services" },
+    { label: t.nav.gallery, href: "#gallery" },
+    { label: t.nav.testimonials, href: "#testimonials" },
+    { label: t.nav.contact, href: "#contact" },
+  ];
 
   const handleClick = (href: string) => {
     setOpen(false);
@@ -28,25 +31,29 @@ const Navbar = () => {
         <div className="hidden md:flex items-center gap-8">
           {navLinks.map((link) => (
             <button
-              key={link.label}
+              key={link.href}
               onClick={() => handleClick(link.href)}
               className="font-body text-primary-foreground/70 text-sm hover:text-primary-foreground transition-colors duration-200"
             >
               {link.label}
             </button>
           ))}
+          <LanguageSwitcher />
           <button
             onClick={() => handleClick("#booking")}
             className="bg-accent text-accent-foreground font-body font-semibold text-sm uppercase tracking-widest px-5 py-2 hover:opacity-90 transition-opacity duration-200"
           >
-            Book Appointment
+            {t.nav.book}
           </button>
         </div>
 
         {/* Mobile toggle */}
-        <button onClick={() => setOpen(!open)} className="md:hidden text-primary-foreground">
-          {open ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        <div className="flex items-center gap-3 md:hidden">
+          <LanguageSwitcher />
+          <button onClick={() => setOpen(!open)} className="text-primary-foreground">
+            {open ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile menu */}
@@ -54,7 +61,7 @@ const Navbar = () => {
         <div className="md:hidden bg-primary border-t border-primary-foreground/10 section-padding py-6 space-y-4">
           {navLinks.map((link) => (
             <button
-              key={link.label}
+              key={link.href}
               onClick={() => handleClick(link.href)}
               className="block font-body text-primary-foreground/70 text-sm hover:text-primary-foreground transition-colors"
             >
@@ -65,7 +72,7 @@ const Navbar = () => {
             onClick={() => handleClick("#booking")}
             className="block w-full bg-accent text-accent-foreground font-body font-semibold text-sm uppercase tracking-widest px-5 py-3 hover:opacity-90 transition-opacity duration-200 text-center"
           >
-            Book Appointment
+            {t.nav.book}
           </button>
         </div>
       )}
