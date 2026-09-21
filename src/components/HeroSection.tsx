@@ -1,18 +1,12 @@
 import heroImage from "@/assets/hero-barber.jpg";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 const HeroSection = () => {
+  const { t } = useLanguage();
+
   const scrollToBooking = () => {
     document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
   };
-
-  const services = [
-    { name: "Haircuts", price: "$40" },
-    { name: "Beard Trimming", price: "$35" },
-    { name: "Shaving", price: "$30" },
-    { name: "Hair Styling", price: "$50" },
-    { name: "Facial Treatments", price: "$45" },
-    { name: "Full Package", price: "$75" },
-  ];
 
   return (
     <section className="relative min-h-screen flex flex-col bg-primary overflow-hidden">
@@ -20,7 +14,7 @@ const HeroSection = () => {
       <div className="absolute inset-0">
         <img
           src={heroImage}
-          alt="Premium barbershop haircut"
+          alt={t.hero.alt}
           className="w-full h-full object-cover opacity-60"
           style={{ objectPosition: "left bottom" }}
         />
@@ -31,8 +25,12 @@ const HeroSection = () => {
       {/* Title — spanning full width, right-aligned */}
       <div className="relative z-10 section-padding pt-32 md:pt-40">
         <div className="max-w-[1400px] mx-auto">
-          <h1 className="font-display text-primary-foreground text-6xl sm:text-8xl md:text-[10rem] lg:text-[12rem] leading-[0.85] tracking-tight uppercase text-right">
-            The Art<br />of the<br />Cut
+          <h1 className="font-display text-primary-foreground text-5xl sm:text-7xl md:text-[8rem] lg:text-[10rem] leading-[0.9] tracking-tight uppercase text-right">
+            {t.hero.title.map((line, i) => (
+              <span key={i} className="block">
+                {line}
+              </span>
+            ))}
           </h1>
         </div>
       </div>
@@ -41,7 +39,7 @@ const HeroSection = () => {
       <div className="relative z-10 mt-auto section-padding pb-16 md:pb-24">
         <div className="max-w-[1400px] mx-auto flex justify-end">
           <div className="w-full max-w-md">
-            {services.map((service) => (
+            {t.hero.services.map((service) => (
               <div
                 key={service.name}
                 className="flex justify-between items-center py-3 border-b border-primary-foreground/20"
@@ -58,7 +56,7 @@ const HeroSection = () => {
                     onClick={scrollToBooking}
                     className="font-body text-accent font-semibold text-sm uppercase tracking-widest hover:opacity-80 transition-opacity"
                   >
-                    Book →
+                    {t.hero.book}
                   </button>
                 )}
               </div>
@@ -68,7 +66,7 @@ const HeroSection = () => {
               onClick={scrollToBooking}
               className="mt-8 w-full bg-accent text-accent-foreground font-body font-semibold text-sm uppercase tracking-widest py-4 hover:opacity-90 transition-opacity duration-200"
             >
-              Book Now →
+              {t.hero.bookNow}
             </button>
           </div>
         </div>
