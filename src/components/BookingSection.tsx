@@ -1,26 +1,12 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-const staff = [
-  { id: 1, name: "Marcus J.", role: "Senior Barber" },
-  { id: 2, name: "Alex R.", role: "Stylist" },
-  { id: 3, name: "David K.", role: "Master Barber" },
-];
-
-const serviceOptions = [
-  "Classic Haircut",
-  "Beard Trim & Shape",
-  "The Full Package",
-  "Hair Styling",
-  "Hot Towel Shave",
-  "Facial Treatment",
-];
+import { useLanguage } from "@/i18n/LanguageContext";
 
 const timeSlots = [
-  "9:00 AM", "9:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
-  "1:00 PM", "1:30 PM", "2:00 PM", "2:30 PM", "3:00 PM", "3:30 PM",
-  "4:00 PM", "4:30 PM", "5:00 PM",
+  "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+  "13:00", "13:30", "14:00", "14:30", "15:00", "15:30",
+  "16:00", "16:30", "17:00",
 ];
 
 const getDaysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
@@ -28,21 +14,25 @@ const getFirstDayOfMonth = (year: number, month: number) => new Date(year, month
 
 const BookingSection = () => {
   const { toast } = useToast();
+  const { t } = useLanguage();
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [selectedStaff, setSelectedStaff] = useState<number | null>(null);
-  const [selectedService, setSelectedService] = useState<string | null>(null);
+  const [selectedServiceIdx, setSelectedServiceIdx] = useState<number | null>(null);
 
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
 
+  const staff = t.booking.staff;
+  const serviceOptions = t.services.items.map((s) => s.name);
+
   const daysInMonth = getDaysInMonth(currentYear, currentMonth);
   const firstDay = getFirstDayOfMonth(currentYear, currentMonth);
-  const monthName = new Date(currentYear, currentMonth).toLocaleString("default", { month: "long" });
+  const monthName = t.booking.months[currentMonth];
 
   const prevMonth = () => {
     if (currentMonth === 0) { setCurrentMonth(11); setCurrentYear(currentYear - 1); }
@@ -56,30 +46,40 @@ const BookingSection = () => {
 
   const isPast = (day: number) => {
     const d = new Date(currentYear, currentMonth, day);
-    const t = new Date(); t.setHours(0, 0, 0, 0);
-    return d < t;
+    const tday = new Date(); tday.setHours(0, 0, 0, 0);
+    return d < tday;
   };
 
-  const allSelected = selectedService && selectedStaff && selectedDay && selectedTime;
+  const allSelected =
+    selectedServiceIdx !== null && selectedStaff && selectedDay && selectedTime;
+
+  const serviceName = selectedServiceIdx !== null ? serviceOptions[selectedServiceIdx] : "";
+  const staffName = staff.find((s) => s.id === selectedStaff)?.name ?? "";
+  const dateLabel = `${selectedDay} ${monthName} ${currentYear}`;
 
   const handleConfirm = () => {
     if (!contactName.trim() || !contactEmail.trim() || !contactPhone.trim()) {
-      toast({ title: "Please fill in all contact fields", variant: "destructive" });
+      toast({ title: t.booking.errorFields, variant: "destructive" });
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(contactEmail.trim())) {
-      toast({ title: "Please enter a valid email address", variant: "destructive" });
+      toast({ title: t.booking.errorEmail, variant: "destructive" });
       return;
     }
 
     toast({
-      title: "Appointment Confirmed!",
-      description: `${selectedService} with ${staff.find((s) => s.id === selectedStaff)?.name} on ${monthName} ${selectedDay}, ${currentYear} at ${selectedTime}. Confirmation sent to ${contactEmail.trim()}.`,
+      title: t.booking.successTitle,
+      description: t.booking.successBody(
+        serviceName,
+        staffName,
+        dateLabel,
+        selectedTime!,
+        contactEmail.trim(),
+      ),
     });
 
-    // Reset form
-    setSelectedService(null);
+    setSelectedServiceIdx(null);
     setSelectedStaff(null);
     setSelectedDay(null);
     setSelectedTime(null);
@@ -92,22 +92,24 @@ const BookingSection = () => {
     <section id="booking" className="py-24 section-padding bg-primary">
       <div className="max-w-[800px] mx-auto">
         <h2 className="font-display text-primary-foreground text-5xl md:text-7xl uppercase tracking-tight text-center">
-          Book Your Appointment
+          {t.booking.title}
         </h2>
         <p className="font-body text-primary-foreground/60 mt-4 text-center">
-          Select your service, barber, date, and time below.
+          {t.booking.subtitle}
         </p>
 
         {/* Service Selection */}
         <div className="mt-12">
-          <label className="font-body text-primary-foreground/60 text-xs uppercase tracking-widest">Service</label>
+          <label className="font-body text-primary-foreground/60 text-xs uppercase tracking-widest">
+            {t.booking.service}
+          </label>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-3">
-            {serviceOptions.map((s) => (
+            {serviceOptions.map((s, i) => (
               <button
                 key={s}
-                onClick={() => setSelectedService(s)}
+                onClick={() => setSelectedServiceIdx(i)}
                 className={`font-body text-sm py-3 px-4 border transition-colors duration-200 ${
-                  selectedService === s
+                  selectedServiceIdx === i
                     ? "bg-accent text-accent-foreground border-accent"
                     : "border-primary-foreground/20 text-primary-foreground/70 hover:border-primary-foreground/40"
                 }`}
@@ -120,7 +122,9 @@ const BookingSection = () => {
 
         {/* Staff Selection */}
         <div className="mt-10">
-          <label className="font-body text-primary-foreground/60 text-xs uppercase tracking-widest">Barber</label>
+          <label className="font-body text-primary-foreground/60 text-xs uppercase tracking-widest">
+            {t.booking.barber}
+          </label>
           <div className="flex gap-3 mt-3">
             {staff.map((s) => (
               <button
@@ -154,7 +158,7 @@ const BookingSection = () => {
           </div>
 
           <div className="grid grid-cols-7 gap-1">
-            {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
+            {t.booking.weekdays.map((d) => (
               <div key={d} className="font-body text-primary-foreground/40 text-xs text-center py-2 uppercase">
                 {d}
               </div>
@@ -189,19 +193,21 @@ const BookingSection = () => {
         {/* Time Slots */}
         {selectedDay && (
           <div className="mt-10 animate-fade-in">
-            <label className="font-body text-primary-foreground/60 text-xs uppercase tracking-widest">Time</label>
+            <label className="font-body text-primary-foreground/60 text-xs uppercase tracking-widest">
+              {t.booking.time}
+            </label>
             <div className="grid grid-cols-3 md:grid-cols-5 gap-2 mt-3">
-              {timeSlots.map((t) => (
+              {timeSlots.map((slot) => (
                 <button
-                  key={t}
-                  onClick={() => setSelectedTime(t)}
+                  key={slot}
+                  onClick={() => setSelectedTime(slot)}
                   className={`font-body text-sm py-3 border transition-colors duration-200 ${
-                    selectedTime === t
+                    selectedTime === slot
                       ? "bg-accent text-accent-foreground border-accent"
                       : "border-primary-foreground/20 text-primary-foreground/70 hover:border-primary-foreground/40"
                   }`}
                 >
-                  {t}
+                  {slot}
                 </button>
               ))}
             </div>
@@ -211,11 +217,13 @@ const BookingSection = () => {
         {/* Contact Details & Confirm */}
         {allSelected && (
           <div className="mt-12 animate-fade-in">
-            <label className="font-body text-primary-foreground/60 text-xs uppercase tracking-widest">Your Details</label>
+            <label className="font-body text-primary-foreground/60 text-xs uppercase tracking-widest">
+              {t.booking.yourDetails}
+            </label>
             <div className="grid md:grid-cols-3 gap-3 mt-3">
               <input
                 type="text"
-                placeholder="Full Name"
+                placeholder={t.booking.name}
                 value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
                 maxLength={100}
@@ -223,7 +231,7 @@ const BookingSection = () => {
               />
               <input
                 type="email"
-                placeholder="Email Address"
+                placeholder={t.booking.email}
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
                 maxLength={255}
@@ -231,7 +239,7 @@ const BookingSection = () => {
               />
               <input
                 type="tel"
-                placeholder="Phone Number"
+                placeholder={t.booking.phone}
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
                 maxLength={20}
@@ -243,10 +251,10 @@ const BookingSection = () => {
               onClick={handleConfirm}
               className="w-full mt-6 bg-accent text-accent-foreground font-body font-semibold text-sm uppercase tracking-widest py-4 hover:opacity-90 transition-opacity duration-200"
             >
-              Confirm Appointment →
+              {t.booking.confirm}
             </button>
             <p className="font-body text-primary-foreground/40 text-xs text-center mt-3">
-              {selectedService} with {staff.find((s) => s.id === selectedStaff)?.name} on {monthName} {selectedDay}, {currentYear} at {selectedTime}
+              {t.booking.summary(serviceName, staffName, dateLabel, selectedTime!)}
             </p>
           </div>
         )}
