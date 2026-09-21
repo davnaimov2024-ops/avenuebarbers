@@ -1,4 +1,8 @@
+import { useLanguage } from "@/i18n/LanguageContext";
+
 const MobileStickyBar = () => {
+  const { t } = useLanguage();
+
   const scrollToBooking = () => {
     document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
   };
@@ -9,7 +13,7 @@ const MobileStickyBar = () => {
         onClick={scrollToBooking}
         className="w-full bg-accent text-accent-foreground font-body font-semibold text-sm uppercase tracking-widest py-3 hover:opacity-90 transition-opacity duration-200"
       >
-        Book Appointment →
+        {t.sticky.book}
       </button>
     </div>
   );
