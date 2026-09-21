@@ -11,7 +11,7 @@ export const translations = {
       book: "Записаться",
     },
     hero: {
-      title: ["Искусство", "мужской", "стрижки"],
+      title: ["Avenue", "Barbers"],
       alt: "Премиальная стрижка в барбершопе",
       bookNow: "Записаться сейчас →",
       book: "Записаться →",
@@ -118,7 +118,7 @@ export const translations = {
       phoneNote: "Звоните или пишите для записи",
       hours: "Пн–Пт: 9:00 – 19:00",
       hoursNote: "Сб: 9:00 – 17:00 · Вс: выходной",
-      mapTitle: "Расположение TrimSync",
+      mapTitle: "Расположение Avenue Barbers",
     },
     footer: {
       rights: "Все права защищены.",
@@ -137,7 +137,7 @@ export const translations = {
       book: "Сабти ном",
     },
     hero: {
-      title: ["Санъати", "мӯйсаргирии", "мардона"],
+      title: ["Avenue", "Barbers"],
       alt: "Мӯйсаргирии касбӣ дар барбершоп",
       bookNow: "Ҳозир сабт кунед →",
       book: "Сабти ном →",
@@ -244,7 +244,7 @@ export const translations = {
       phoneNote: "Барои сабти ном занг занед ё нависед",
       hours: "Дш–Ҷм: 9:00 – 19:00",
       hoursNote: "Шб: 9:00 – 17:00 · Яш: истироҳат",
-      mapTitle: "Ҷойгиршавии TrimSync",
+      mapTitle: "Ҷойгиршавии Avenue Barbers",
     },
     footer: {
       rights: "Ҳамаи ҳуқуқҳо ҳифз шудаанд.",
