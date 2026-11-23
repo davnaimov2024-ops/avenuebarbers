@@ -1,78 +1,23 @@
 import heroImage from "@/assets/hero-barber.jpg";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { Button } from "@/components/ui/button";
+import { ArrowUpRight } from "lucide-react";
 
 const HeroSection = () => {
   const { t } = useLanguage();
-
-  const scrollToBooking = () => {
-    document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" });
-  };
-
   return (
-    <section className="relative min-h-screen flex flex-col bg-primary overflow-hidden">
-      {/* Background Image — subject anchored bottom-left */}
-      <div className="absolute inset-0">
-        <img
-          src={heroImage}
-          alt={t.hero.alt}
-          className="w-full h-full object-cover opacity-60"
-          style={{ objectPosition: "left bottom" }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/30 to-primary/80" />
-        <div className="absolute inset-0 bg-gradient-to-t from-primary/60 via-transparent to-primary/30" />
-      </div>
-
-      {/* Title — spanning full width, right-aligned */}
-      <div className="relative z-10 section-padding pt-32 md:pt-40">
-        <div className="max-w-[1400px] mx-auto">
-          <h1 className="font-display text-primary-foreground text-5xl sm:text-7xl md:text-[8rem] lg:text-[10rem] leading-[0.9] tracking-tight text-right">
-            {t.hero.title.map((line, i) => (
-              <span key={i} className="block">
-                {line}
-              </span>
-            ))}
-          </h1>
-        </div>
-      </div>
-
-      {/* Price list — right-aligned in lower portion */}
-      <div className="relative z-10 mt-auto section-padding pb-16 md:pb-24">
-        <div className="max-w-[1400px] mx-auto flex justify-end">
-          <div className="w-full max-w-md">
-            {t.hero.services.map((service) => (
-              <div
-                key={service.name}
-                className="flex justify-between items-center py-3 border-b border-primary-foreground/20"
-              >
-                <span className="font-display text-primary-foreground text-xl md:text-2xl uppercase tracking-wide">
-                  {service.name}
-                </span>
-                {service.price ? (
-                  <span className="font-display text-primary-foreground text-xl md:text-2xl">
-                    {service.price}
-                  </span>
-                ) : (
-                  <button
-                    onClick={scrollToBooking}
-                    className="font-body text-accent font-semibold text-sm uppercase tracking-widest hover:opacity-80 transition-opacity"
-                  >
-                    {t.hero.book}
-                  </button>
-                )}
-              </div>
-            ))}
-
-            <button
-              onClick={scrollToBooking}
-              className="mt-8 w-full bg-accent text-accent-foreground font-body font-semibold text-sm uppercase tracking-widest py-4 hover:opacity-90 transition-opacity duration-200"
-            >
-              {t.hero.bookNow}
-            </button>
-          </div>
-        </div>
+    <section className="relative min-h-[530px] md:min-h-[480px] flex items-center bg-primary overflow-hidden">
+      <img src={heroImage} alt={t.hero.alt} className="absolute inset-0 w-full h-full object-cover object-left-bottom" />
+      <div className="absolute inset-0 hero-surface" />
+      <div className="relative section-padding w-full max-w-[1280px] mx-auto py-20 md:py-14">
+        <p className="text-sm text-primary-foreground/70 mb-6">{t.hero.location}</p>
+        <h1 className="font-display text-5xl md:text-7xl leading-[1.08] text-primary-foreground">Avenue<br />Barbers</h1>
+        <blockquote className="max-w-[440px] text-xl md:text-2xl leading-relaxed font-display text-primary-foreground/90 mt-8">«{t.hero.quote}»</blockquote>
+        <Button asChild variant="secondary" size="lg" className="mt-9 bg-accent text-accent-foreground hover:bg-accent/90 rounded-sm">
+          <a href="#booking">{t.hero.bookNow}<ArrowUpRight /></a>
+        </Button>
       </div>
     </section>
   );
 };
-
 export default HeroSection;

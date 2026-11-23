@@ -1,4 +1,5 @@
 import { useLanguage } from "@/i18n/LanguageContext";
+import { Button } from "@/components/ui/button";
 import { Lang } from "@/i18n/translations";
 
 const options: { code: Lang; short: string }[] = [
@@ -12,18 +13,18 @@ const LanguageSwitcher = ({ className = "" }: { className?: string }) => {
   return (
     <div className={`inline-flex border border-primary-foreground/25 ${className}`}>
       {options.map((o) => (
-        <button
+        <Button variant="ghost" size="sm"
           key={o.code}
           onClick={() => setLang(o.code)}
           aria-pressed={lang === o.code}
-          className={`font-body text-xs uppercase tracking-widest px-3 py-1.5 transition-colors duration-200 ${
+          className={`font-body text-xs rounded-none px-2.5 h-8 ${
             lang === o.code
               ? "bg-accent text-accent-foreground"
-              : "text-primary-foreground/60 hover:text-primary-foreground"
+              : "text-primary-foreground/60 hover:text-primary-foreground hover:bg-transparent"
           }`}
         >
           {o.short}
-        </button>
+        </Button>
       ))}
     </div>
   );

@@ -14,20 +14,20 @@ const GallerySection = () => {
   const { t } = useLanguage();
 
   return (
-    <section id="gallery" className="py-24 section-padding bg-secondary">
-      <div className="max-w-[1400px] mx-auto">
-        <h2 className="font-display text-secondary-foreground text-5xl md:text-7xl uppercase tracking-tight">
+    <section id="gallery" className="py-16 md:py-20 section-padding border-b border-border">
+      <div className="max-w-[1120px] mx-auto">
+        <h2 className="section-title">
           {t.gallery.title}
         </h2>
         <p className="font-body text-muted-foreground mt-4">{t.gallery.subtitle}</p>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-1 mt-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-10">
           {images.map((src, i) => (
             <div key={i} className="aspect-square overflow-hidden">
               <img
                 src={src}
                 alt={`${t.gallery.alt} ${i + 1}`}
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                className="w-full h-full object-cover "
                 loading="lazy"
               />
             </div>

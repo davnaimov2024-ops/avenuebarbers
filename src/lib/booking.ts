@@ -1,0 +1,2 @@
+export const isValidBooking = (name: string, phone: string, service: string) =>
+  name.trim().length > 0 && /^\+?[\d\s()-]+$/.test(phone.trim()) && phone.replace(/\D/g, "").length >= 9 && service.trim().length > 0;
