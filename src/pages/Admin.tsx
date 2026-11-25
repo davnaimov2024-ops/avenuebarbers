@@ -3,8 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { useReviews } from "@/hooks/use-reviews";
-import { deleteReview, localizeReview, reviewsKey } from "@/lib/reviews";
+import { useQuery } from "@tanstack/react-query";
+import { approveReview, deleteReview, fetchAllReviews, adminReviewsKey, localizeReview, reviewsKey } from "@/lib/reviews";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -33,17 +33,18 @@ const Admin = () => {
     supabase.rpc("has_role", { _user_id: session.user.id, _role: "admin" }).then(({ data }) => setIsAdmin(data === true));
   }, [session]);
 
-  const { data: reviews = [], isPending, isError, refetch } = useReviews(!!isAdmin);
+  const { data: reviews = [], isPending, isError, refetch } = useQuery({ queryKey: adminReviewsKey, queryFn: fetchAllReviews, enabled: !!isAdmin, refetchInterval: 10000 });
 
   const login = async (e: FormEvent) => {
     e.preventDefault(); setMsg("");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) setMsg(a.loginError);
   };
-  const signup = async () => {
-    setMsg("");
-    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/admin` } });
-    setMsg(error ? a.createError : a.checkEmail);
+  const approve = async (id: string) => {
+    setBusy(id); setMsg("");
+    try { await approveReview(id); await qc.invalidateQueries({ queryKey: reviewsKey }); }
+    catch { setMsg(a.approveError); }
+    finally { setBusy(null); }
   };
   const remove = async (id: string) => {
     setBusy(id); setMsg("");
@@ -62,7 +63,7 @@ const Admin = () => {
         <form onSubmit={login} className="flex flex-col gap-4 max-w-sm">
           <label className="text-sm">{a.email}<Input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="mt-1" /></label>
           <label className="text-sm">{a.password}<Input type="password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} className="mt-1" /></label>
-          <div className="flex gap-3"><Button type="submit" variant="outline">{a.login}</Button><Button type="button" variant="ghost" onClick={() => void signup()}>{a.create}</Button></div>
+          <div className="flex gap-3"><Button type="submit" variant="outline">{a.login}</Button></div>
           {msg && <p role="alert" className="text-sm">{msg}</p>}
         </form>
       ) : (
@@ -74,14 +75,15 @@ const Admin = () => {
               <ul className="flex flex-col">
                 {reviews.map(r => { const item = localizeReview(r, lang); return (
                   <li key={r.id} className="border-t border-border py-5 flex items-start justify-between gap-4">
-                    <div className="min-w-0"><p className="break-words">«{item.text}»</p><p className="text-sm text-muted-foreground mt-2">{item.name}</p></div>
+                    <div className="min-w-0"><p className="break-words">«{item.text}»</p><p className="text-sm text-muted-foreground mt-2">{item.name} · {"★".repeat(item.rating)}{!r.approved && ` · ${a.pending}`}</p></div>
+                    <div className="flex gap-2 shrink-0">{!r.approved && <Button variant="outline" disabled={busy === r.id} onClick={() => void approve(r.id)}>{a.approve}</Button>}
                     <AlertDialog>
                       <AlertDialogTrigger asChild><Button variant="outline" disabled={busy === r.id}>{busy === r.id ? a.saving : a.delete}</Button></AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader><AlertDialogTitle>{a.confirmTitle}</AlertDialogTitle><AlertDialogDescription>{a.confirmBody}</AlertDialogDescription></AlertDialogHeader>
                         <AlertDialogFooter><AlertDialogCancel>{a.cancel}</AlertDialogCancel><AlertDialogAction onClick={() => void remove(r.id)}>{a.delete}</AlertDialogAction></AlertDialogFooter>
                       </AlertDialogContent>
-                    </AlertDialog>
+                    </AlertDialog></div>
                   </li>); })}
               </ul>
             )}
