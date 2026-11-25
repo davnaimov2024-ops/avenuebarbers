@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       reviews: {
         Row: {
+          approved: boolean
           created_at: string
           id: string
           name_ru: string
@@ -26,6 +27,7 @@ export type Database = {
           text_tg: string
         }
         Insert: {
+          approved?: boolean
           created_at?: string
           id?: string
           name_ru: string
@@ -36,6 +38,7 @@ export type Database = {
           text_tg: string
         }
         Update: {
+          approved?: boolean
           created_at?: string
           id?: string
           name_ru?: string
