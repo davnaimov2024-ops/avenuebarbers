@@ -26,7 +26,7 @@ export async function fetchBusySlots(date: string): Promise<string[]> {
 /** Returns "taken" when the slot was just booked by someone else. */
 export async function createBooking(input: BookingInput): Promise<"ok" | "taken"> {
   const v = bookingSchema.parse(input);
-  const { error } = await supabase.from("bookings").insert({ ...v, comment: v.comment || null });
+  const { error } = await supabase.from("bookings").insert({ client_name: v.client_name, client_phone: v.client_phone, service_name: v.service_name, booking_date: v.booking_date, booking_time: v.booking_time, comment: v.comment || undefined });
   if (error?.code === "23505") return "taken";
   if (error) throw error;
   return "ok";
