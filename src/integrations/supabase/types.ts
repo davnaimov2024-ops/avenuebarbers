@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      bookings: {
+        Row: {
+          booking_date: string
+          booking_time: string
+          client_name: string
+          client_phone: string
+          comment: string | null
+          created_at: string
+          id: string
+          service_name: string
+          status: string
+        }
+        Insert: {
+          booking_date: string
+          booking_time: string
+          client_name: string
+          client_phone: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          service_name: string
+          status?: string
+        }
+        Update: {
+          booking_date?: string
+          booking_time?: string
+          client_name?: string
+          client_phone?: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          service_name?: string
+          status?: string
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           approved: boolean
@@ -73,6 +109,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_busy_slots: {
+        Args: { _date: string }
+        Returns: {
+          booking_date: string
+          booking_time: string
+          status: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
