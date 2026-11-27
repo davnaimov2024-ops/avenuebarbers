@@ -25,6 +25,12 @@ const BookingSection = () => {
   const [comment, setComment] = useState("");
   const [sending, setSending] = useState(false);
   const [booked, setBooked] = useState("");
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const slotsQuery = useQuery({
     queryKey: busySlotsKey(date),
@@ -32,11 +38,11 @@ const BookingSection = () => {
     enabled: /^\d{4}-\d{2}-\d{2}$/.test(date),
     refetchInterval: 10000,
   });
-  const slots = freeSlots(date, slotsQuery.data ?? []);
+  const slots = useMemo(() => freeSlots(date, slotsQuery.data ?? [], now), [date, slotsQuery.data, now]);
 
   useEffect(() => {
     if (time && slotsQuery.data && !slots.includes(time)) setTime("");
-  }, [time, slotsQuery.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [time, slots, slotsQuery.data]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
