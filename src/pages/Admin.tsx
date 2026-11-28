@@ -48,7 +48,7 @@ const Admin = () => {
   const login = async (event: FormEvent) => {
     event.preventDefault();
     setMsg("");
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase() === "avenueadmin" ? "admin@avenue.tj" : email.trim(), password });
     if (error) setMsg(a.loginError);
   };
 
@@ -96,7 +96,7 @@ const Admin = () => {
       </div>
       {!ready ? <p role="status">{a.loading}</p> : !session ? (
         <form onSubmit={login} className="flex flex-col gap-4 max-w-sm">
-          <label className="text-sm">{a.email}<Input type="email" required value={email} onChange={event => setEmail(event.target.value)} className="mt-1" /></label>
+          <label className="text-sm">{a.email}<Input type="text" autoCapitalize="none" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} className="mt-1" /></label>
           <label className="text-sm">{a.password}<Input type="password" required minLength={6} value={password} onChange={event => setPassword(event.target.value)} className="mt-1" /></label>
           <div className="flex gap-3"><Button type="submit" variant="outline">{a.login}</Button></div>
           {msg && <p role="alert" className="text-sm">{msg}</p>}
