@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
@@ -135,7 +134,7 @@ const BookingSection = () => {
             <textarea id="booking-comment" className="field min-h-[100px] resize-y" value={comment} onChange={event => setComment(event.target.value)} maxLength={1000} />
           </div>
           <Button type="submit" variant="secondary" size="lg" disabled={sending} className="bg-accent text-accent-foreground hover:bg-accent/90 rounded-sm w-full sm:w-auto">
-            {sending ? t.booking.sending : t.booking.confirm}<ArrowUpRight />
+            {sending ? t.booking.sending : t.booking.confirm}
           </Button>
           {booked && <p role="status" className="text-sm">{t.booking.bookedTitle} {booked}</p>}
           <p className="text-xs text-muted-foreground leading-relaxed">{t.booking.demoNote}</p>

@@ -1,4 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
 
@@ -15,7 +14,7 @@ const ServicesSection = () => {
               <span className="text-base md:text-lg whitespace-nowrap tabular-nums shrink-0">{service.price}</span>
             </div>
           ))}
-          <Button asChild variant="ghost" className="mt-6 px-0 hover:bg-transparent hover:text-foreground/70"><a href="#booking">{t.services.book}<ArrowUpRight /></a></Button>
+          <Button asChild variant="ghost" className="mt-6 px-0 hover:bg-transparent hover:text-foreground/70"><a href="#booking">{t.services.book}</a></Button>
         </div>
       </div>
     </section>

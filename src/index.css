@@ -24,8 +24,8 @@
     --input: 144 15% 40%;
     --ring: 120 10% 96.0784%;
     --radius: 4px;
-    --font-display: 'Georgia', 'Times New Roman', serif;
-    --font-body: 'Arial', sans-serif;
+    --font-display: 'Noto Serif Display', Georgia, 'Times New Roman', serif;
+    --font-body: 'PT Sans', Arial, sans-serif;
   }
   * { @apply border-border; }
   html { scroll-padding-top: 100px; }

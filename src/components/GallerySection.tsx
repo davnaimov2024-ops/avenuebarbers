@@ -9,6 +9,7 @@ import g8 from "@/assets/gallery-8.jpg";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 const images = [g1, g2, g3, g4, g5, g6, g7, g8];
+const shapes = ["aspect-[4/5]", "aspect-square", "aspect-square", "aspect-[4/5]", "aspect-[3/4]", "aspect-square", "aspect-[4/5]", "aspect-square"];
 
 const GallerySection = () => {
   const { t } = useLanguage();
@@ -21,9 +22,9 @@ const GallerySection = () => {
         </h2>
         <p className="font-body text-muted-foreground mt-4">{t.gallery.subtitle}</p>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-10">
+        <div className="columns-2 md:columns-4 gap-3 md:gap-4 mt-10">
           {images.map((src, i) => (
-            <div key={i} className="aspect-square overflow-hidden">
+            <div key={i} className={`overflow-hidden mb-3 md:mb-4 break-inside-avoid ${shapes[i % shapes.length]}`}>
               <img
                 src={src}
                 alt={`${t.gallery.alt} ${i + 1}`}
