@@ -36,6 +36,20 @@
       "when": 1795713111501,
       "tag": "0004_create_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796319782118,
+      "tag": "0005_booking_prepayment",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796319814420,
+      "tag": "0006_enable_pg_cron",
+      "breakpoints": true
     }
   ]
 }

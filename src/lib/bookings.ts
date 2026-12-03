@@ -3,13 +3,25 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type Booking = Tables<"bookings">;
-export type BookingStatus = "active" | "completed" | "cancelled";
+export type BookingStatus = "active" | "pending_payment" | "payment_review" | "confirmed" | "rejected" | "completed" | "cancelled";
+export const BOOKING_STATUSES: BookingStatus[] = ["pending_payment", "payment_review", "confirmed", "rejected", "active", "completed", "cancelled"];
+export const paymentSettingsKey = ["payment_settings"] as const;
+export type PaymentSettings = Tables<"payment_settings">;
+export type PendingPayment = { id: string; token: string; expiresAt: string; amount: number; requisites: string };
+
+/** Normalizes a Tajik phone number to +992XXXXXXXXX, or null when it cannot be. Mirrors public.normalize_phone. */
+export function normalizePhone(phone: string): string | null {
+  const d = phone.replace(/\D/g, "");
+  if (d.length === 9) return `+992${d}`;
+  if (d.length === 12 && d.startsWith("992")) return `+${d}`;
+  return null;
+}
 export const busySlotsKey = (date: string) => ["bookings", "busy", date] as const;
 export const adminBookingsKey = ["bookings", "admin"] as const;
 
 export const bookingSchema = z.object({
   client_name: z.string().trim().min(1).max(100),
-  client_phone: z.string().trim().regex(/^\+?[\d\s()-]{9,25}$/).refine(v => v.replace(/\D/g, "").length >= 9),
+  client_phone: z.string().trim().regex(/^\+?[\d\s()-]{9,25}$/).refine(v => normalizePhone(v) !== null),
   service_name: z.string().trim().min(1).max(200),
   booking_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   booking_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -23,13 +35,44 @@ export async function fetchBusySlots(date: string): Promise<string[]> {
   return (data ?? []).map(r => r.booking_time);
 }
 
-/** Returns "taken" when the slot was just booked by someone else. */
-export async function createBooking(input: BookingInput): Promise<"ok" | "taken"> {
+export type CreateResult = { kind: "ok"; payment: PendingPayment } | { kind: "taken" } | { kind: "limit" };
+
+export async function createBooking(input: BookingInput): Promise<CreateResult> {
   const v = bookingSchema.parse(input);
-  const { error } = await supabase.from("bookings").insert({ client_name: v.client_name, client_phone: v.client_phone, service_name: v.service_name, booking_date: v.booking_date, booking_time: v.booking_time, comment: v.comment || undefined });
-  if (error?.code === "23505") return "taken";
+  const { data, error } = await supabase.rpc("create_booking", { _name: v.client_name, _phone: v.client_phone, _service: v.service_name, _date: v.booking_date, _time: v.booking_time, _comment: v.comment ?? "" });
+  if (error?.code === "23505") return { kind: "taken" };
+  if (error?.message?.includes("phone_limit")) return { kind: "limit" };
   if (error) throw error;
-  return "ok";
+  const row = data?.[0];
+  if (!row) throw new Error("no booking returned");
+  return { kind: "ok", payment: { id: row.booking_id, token: row.token, expiresAt: row.expires, amount: Number(row.amount), requisites: row.requisites } };
+}
+
+export async function submitReceipt(payment: PendingPayment, file: File): Promise<boolean> {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+  const path = `${payment.id}/${payment.token}/${Date.now()}.${ext}`;
+  const { error } = await supabase.storage.from("receipts").upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw error;
+  const { data, error: rpcError } = await supabase.rpc("submit_payment", { _id: payment.id, _token: payment.token, _path: path });
+  if (rpcError) throw rpcError;
+  return data === true;
+}
+
+export async function fetchPaymentSettings(): Promise<PaymentSettings | null> {
+  const { data, error } = await supabase.from("payment_settings").select("*").eq("id", 1).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function savePaymentSettings(deposit_amount: number, requisites: string) {
+  const { error } = await supabase.from("payment_settings").update({ deposit_amount, requisites, updated_at: new Date().toISOString() }).eq("id", 1);
+  if (error) throw error;
+}
+
+export async function receiptUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from("receipts").createSignedUrl(path, 300);
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 export async function fetchAllBookings(): Promise<Booking[]> {

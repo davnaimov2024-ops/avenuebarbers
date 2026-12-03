@@ -22,10 +22,15 @@ export type Database = {
           client_phone: string
           comment: string | null
           created_at: string
+          deposit_amount: number | null
+          expires_at: string | null
           id: string
+          pay_token: string
+          receipt_path: string | null
           service_name: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           booking_date: string
           booking_time: string
@@ -33,7 +38,11 @@ export type Database = {
           client_phone: string
           comment?: string | null
           created_at?: string
+          deposit_amount?: number | null
+          expires_at?: string | null
           id?: string
+          pay_token?: string
+          receipt_path?: string | null
           service_name: string
           status?: string
         }
@@ -44,9 +53,35 @@ export type Database = {
           client_phone?: string
           comment?: string | null
           created_at?: string
+          deposit_amount?: number | null
+          expires_at?: string | null
           id?: string
+          pay_token?: string
+          receipt_path?: string | null
           service_name?: string
           status?: string
+        }
+        Relationships: []
+      }
+      payment_settings: {
+        Row: {
+          deposit_amount: number
+          id: number
+          requisites: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          deposit_amount?: number
+          id?: number
+          requisites?: string
+          updated_at?: string
+        }
+        Update: {
+          deposit_amount?: number
+          id?: number
+          requisites?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -62,6 +97,7 @@ export type Database = {
           text_ru: string
           text_tg: string
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean
           created_at?: string
@@ -92,6 +128,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -109,6 +146,31 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_upload_receipt: {
+        Args: { _id: string; _token: string }
+        Returns: boolean
+      }
+      create_booking: {
+        Args: {
+          _comment: string
+          _date: string
+          _name: string
+          _phone: string
+          _service: string
+          _time: string
+        }
+        Returns: {
+          amount: number
+          booking_id: string
+          expires: string
+          requisites: string
+          token: string
+        }[]
+      }
+      expire_pending_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_busy_slots: {
         Args: { _date: string }
         Returns: {
@@ -122,6 +184,11 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      normalize_phone: { Args: { _phone: string }; Returns: string }
+      submit_payment: {
+        Args: { _id: string; _path: string; _token: string }
         Returns: boolean
       }
     }
