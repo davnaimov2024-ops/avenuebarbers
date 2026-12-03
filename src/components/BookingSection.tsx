@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
-import { bookingSchema, busySlotsKey, createBooking, fetchBusySlots } from "@/lib/bookings";
+import { bookingSchema, busySlotsKey, createBooking, fetchBusySlots, submitReceipt, type PendingPayment } from "@/lib/bookings";
 import { freeSlots, nowInShop } from "@/lib/slots";
 
 const BookingSection = () => {
@@ -25,6 +25,29 @@ const BookingSection = () => {
   const [sending, setSending] = useState(false);
   const [booked, setBooked] = useState("");
   const [now, setNow] = useState(() => new Date());
+  const [payment, setPayment] = useState<(PendingPayment & { date: string; time: string }) | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [left, setLeft] = useState(0);
+  const [reviewed, setReviewed] = useState(false);
+
+  useEffect(() => {
+    if (!payment) return;
+    const tick = () => setLeft(Math.max(0, Math.floor((new Date(payment.expiresAt).getTime() - Date.now()) / 1000)));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [payment]);
+
+  const sendReceipt = async () => {
+    if (!payment) return;
+    if (!file) { toast({ title: t.booking.payNeedFile, variant: "destructive" }); return; }
+    setSending(true);
+    try {
+      if (await submitReceipt(payment, file)) setReviewed(true);
+      else toast({ title: t.booking.payExpired, variant: "destructive" });
+    } catch { toast({ title: t.booking.payError, variant: "destructive" }); }
+    finally { setSending(false); }
+  };
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60000);
@@ -62,10 +85,14 @@ const BookingSection = () => {
     setSending(true);
     try {
       const result = await createBooking(parsed.data);
-      if (result === "taken") {
+      if (result.kind === "taken") {
         setTime("");
         toast({ title: t.booking.taken, variant: "destructive" });
+      } else if (result.kind === "limit") {
+        toast({ title: t.booking.limit, variant: "destructive" });
       } else {
+        setPayment({ ...result.payment, date: parsed.data.booking_date, time: parsed.data.booking_time });
+        setFile(null); setReviewed(false);
         const description = t.booking.bookedBody
           .replace("{date}", parsed.data.booking_date)
           .replace("{time}", parsed.data.booking_time);
@@ -92,6 +119,23 @@ const BookingSection = () => {
           <h2 className="section-title">{t.booking.title}</h2>
           <p className="text-muted-foreground mt-4 leading-relaxed max-w-xs">{t.booking.subtitle}</p>
         </div>
+        {payment ? (
+          <div className="space-y-5" aria-live="polite">
+            {reviewed ? (<>
+              <h3 className="font-display text-2xl">{t.booking.payReviewTitle}</h3>
+              <p>{t.booking.payReviewBody.replace("{date}", payment.date).replace("{time}", payment.time)}</p>
+            </>) : left === 0 ? <p role="alert">{t.booking.payExpired}</p> : (<>
+              <h3 className="font-display text-2xl">{t.booking.payTitle}</h3>
+              <p className="text-muted-foreground">{t.booking.payBody.replace("{date}", payment.date).replace("{time}", payment.time)}</p>
+              <p>{t.booking.payAmount}: <strong>{payment.amount} TJS</strong></p>
+              <div><p className="text-sm text-muted-foreground">{t.booking.payRequisites}</p><p className="whitespace-pre-line break-words">{payment.requisites || t.booking.payNoRequisites}</p></div>
+              <p role="timer">{t.booking.payTimer}: <strong>{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</strong></p>
+              <label className="block text-sm">{t.booking.payReceipt}<input type="file" accept="image/*" className="field mt-2" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+              <Button type="button" variant="secondary" size="lg" disabled={sending} onClick={() => void sendReceipt()} className="bg-accent text-accent-foreground hover:bg-accent/90 rounded-sm">{sending ? t.booking.payUploading : t.booking.payPaid}</Button>
+            </>)}
+            <Button type="button" variant="ghost" onClick={() => setPayment(null)}>{t.booking.payNew}</Button>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="grid sm:grid-cols-2 gap-5">
             <div>
@@ -139,6 +183,7 @@ const BookingSection = () => {
           {booked && <p role="status" className="text-sm">{t.booking.bookedTitle} {booked}</p>}
           <p className="text-xs text-muted-foreground leading-relaxed">{t.booking.demoNote}</p>
         </form>
+        )}
       </div>
     </section>
   );
