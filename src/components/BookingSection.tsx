@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
-import { bookingSchema, busySlotsKey, createBooking, fetchBusySlots, submitReceipt, type PendingPayment } from "@/lib/bookings";
+import { bookingSchema, busySlotsKey, createBooking, fetchBusySlots, notifyTelegram, submitReceipt, type PendingPayment } from "@/lib/bookings";
 import { freeSlots, nowInShop } from "@/lib/slots";
 
 const BookingSection = () => {
@@ -43,7 +43,7 @@ const BookingSection = () => {
     if (!file) { toast({ title: t.booking.payNeedFile, variant: "destructive" }); return; }
     setSending(true);
     try {
-      if (await submitReceipt(payment, file)) setReviewed(true);
+      if (await submitReceipt(payment, file)) { setReviewed(true); void notifyTelegram(payment, "receipt"); }
       else toast({ title: t.booking.payExpired, variant: "destructive" });
     } catch { toast({ title: t.booking.payError, variant: "destructive" }); }
     finally { setSending(false); }
@@ -91,18 +91,15 @@ const BookingSection = () => {
       } else if (result.kind === "limit") {
         toast({ title: t.booking.limit, variant: "destructive" });
       } else {
+        void notifyTelegram(result.payment, "new");
         setPayment({ ...result.payment, date: parsed.data.booking_date, time: parsed.data.booking_time });
         setFile(null); setReviewed(false);
-        const description = t.booking.bookedBody
-          .replace("{date}", parsed.data.booking_date)
-          .replace("{time}", parsed.data.booking_time);
-        setBooked(description);
         setName("");
         setPhone("");
         setService("");
         setTime("");
         setComment("");
-        toast({ title: t.booking.bookedTitle, description });
+        toast({ title: t.booking.payTitle, description: t.booking.payBody.replace("{date}", parsed.data.booking_date).replace("{time}", parsed.data.booking_time) });
       }
       await queryClient.invalidateQueries({ queryKey: busySlotsKey(date) });
     } catch {

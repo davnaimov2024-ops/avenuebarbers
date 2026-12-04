@@ -89,3 +89,30 @@ export async function setBookingStatus(id: string, status: BookingStatus) {
   const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
   if (error) throw error;
 }
+
+export type BookingAction = Tables<"booking_actions">;
+export const bookingActionsKey = ["bookings", "actions"] as const;
+
+/** Asks the backend to post a Telegram notice; failures never block the visitor. */
+export async function notifyTelegram(payment: Pick<PendingPayment, "id" | "token">, kind: "new" | "receipt") {
+  try { await supabase.functions.invoke("telegram-notify", { body: { booking_id: payment.id, token: payment.token, kind } }); }
+  catch (e) { console.error("telegram-notify failed", e); }
+}
+
+export async function fetchBookingActions(): Promise<BookingAction[]> {
+  const { data, error } = await supabase.from("booking_actions").select("*").order("created_at", { ascending: false }).limit(1000);
+  if (error) throw error;
+  return data;
+}
+
+export async function moveBooking(id: string, booking_date: string, booking_time: string) {
+  const { error } = await supabase.from("bookings").update({ booking_date, booking_time }).eq("id", id);
+  if (error) throw error;
+}
+
+export type StaffMember = { user_id: string; role: "admin" | "manager"; email: string };
+export async function staffCall<T = unknown>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke("staff-admin", { body });
+  if (error) throw error;
+  return data as T;
+}

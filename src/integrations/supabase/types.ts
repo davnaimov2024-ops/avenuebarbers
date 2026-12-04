@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      booking_actions: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string
+          booking_id: string
+          created_at: string
+          from_value: string | null
+          id: string
+          source: string
+          to_value: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name: string
+          booking_id: string
+          created_at?: string
+          from_value?: string | null
+          id?: string
+          source?: string
+          to_value?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string
+          booking_id?: string
+          created_at?: string
+          from_value?: string | null
+          id?: string
+          source?: string
+          to_value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_actions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           booking_date: string
@@ -29,6 +74,8 @@ export type Database = {
           receipt_path: string | null
           service_name: string
           status: string
+          tg_new_notified_at: string | null
+          tg_receipt_notified_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -45,6 +92,8 @@ export type Database = {
           receipt_path?: string | null
           service_name: string
           status?: string
+          tg_new_notified_at?: string | null
+          tg_receipt_notified_at?: string | null
         }
         Update: {
           booking_date?: string
@@ -60,6 +109,8 @@ export type Database = {
           receipt_path?: string | null
           service_name?: string
           status?: string
+          tg_new_notified_at?: string | null
+          tg_receipt_notified_at?: string | null
         }
         Relationships: []
       }
@@ -119,6 +170,25 @@ export type Database = {
           sort_order?: number
           text_ru?: string
           text_tg?: string
+        }
+        Relationships: []
+      }
+      staff_telegram_ids: {
+        Row: {
+          created_at: string
+          label: string
+          telegram_user_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          label: string
+          telegram_user_id: number
+        }
+        Update: {
+          created_at?: string
+          label?: string
+          telegram_user_id?: number
         }
         Relationships: []
       }
@@ -186,6 +256,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_staff: { Args: { _user_id: string }; Returns: boolean }
       normalize_phone: { Args: { _phone: string }; Returns: string }
       submit_payment: {
         Args: { _id: string; _path: string; _token: string }
@@ -193,7 +264,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin"
+      app_role: "admin" | "manager"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -321,7 +392,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin"],
+      app_role: ["admin", "manager"],
     },
   },
 } as const
