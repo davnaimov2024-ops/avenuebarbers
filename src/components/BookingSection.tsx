@@ -3,12 +3,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
-import { bookingSchema, busySlotsKey, createBooking, fetchBusySlots, notifyTelegram, submitReceipt, type PendingPayment } from "@/lib/bookings";
-import { freeSlots, nowInShop } from "@/lib/slots";
+import { bookingSchema, busySlotsKey, createBooking, notifyTelegram, submitReceipt, type PendingPayment } from "@/lib/bookings";
+import { useServices, quoteServices, formatPrice } from "@/lib/catalog";
+import { supabase } from "@/integrations/supabase/client";
+import { Checkbox } from "@/components/ui/checkbox";
+import { fetchPaymentSettings, paymentSettingsKey } from "@/lib/bookings";
+import { freeIntervals, nowInShop } from "@/lib/slots";
 
 const BookingSection = () => {
   const { toast } = useToast();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const catalog = useServices();
+  const settings = useQuery({ queryKey: paymentSettingsKey, queryFn: fetchPaymentSettings, refetchInterval: 10000 });
   const queryClient = useQueryClient();
   const today = nowInShop().date;
   const maxDate = useMemo(() => {
@@ -18,7 +24,11 @@ const BookingSection = () => {
   }, [today]);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [service, setService] = useState("");
+  const [serviceIds, setServiceIds] = useState<string[]>([]);
+  const [home, setHome] = useState(false);
+  const [address, setAddress] = useState("");
+  const chosen = (catalog.data ?? []).filter(s => serviceIds.includes(s.id));
+  const quote = quoteServices(chosen, home, settings.data?.home_extra_minutes ?? 180);
   const [date, setDate] = useState(today);
   const [time, setTime] = useState("");
   const [comment, setComment] = useState("");
@@ -56,11 +66,11 @@ const BookingSection = () => {
 
   const slotsQuery = useQuery({
     queryKey: busySlotsKey(date),
-    queryFn: () => fetchBusySlots(date),
+    queryFn: async () => { const { data, error } = await supabase.rpc("get_busy_intervals", { _date: date }); if (error) throw error; return data ?? []; },
     enabled: /^\d{4}-\d{2}-\d{2}$/.test(date),
     refetchInterval: 10000,
   });
-  const slots = useMemo(() => freeSlots(date, slotsQuery.data ?? [], now), [date, slotsQuery.data, now]);
+  const slots = useMemo(() => freeIntervals(date, slotsQuery.data ?? [], quote.duration, now), [date, slotsQuery.data, quote.duration, now]);
 
   useEffect(() => {
     if (time && slotsQuery.data && !slots.includes(time)) setTime("");
@@ -72,12 +82,13 @@ const BookingSection = () => {
     const parsed = bookingSchema.safeParse({
       client_name: name,
       client_phone: phone,
-      service_name: service,
+      service_name: chosen.map(s => s.name_ru).join(" + "),
+      service_ids: chosen.map(s => s.id), is_home: home, address,
       booking_date: date,
       booking_time: time,
       comment,
     });
-    if (!parsed.success || !slots.includes(time)) {
+    if (!parsed.success || !slots.includes(time) || (home && address.trim().length < 5) || settings.isError || (home && !settings.data)) {
       toast({ title: t.booking.errorFields, variant: "destructive" });
       return;
     }
@@ -96,7 +107,7 @@ const BookingSection = () => {
         setFile(null); setReviewed(false);
         setName("");
         setPhone("");
-        setService("");
+        setServiceIds([]); setHome(false); setAddress("");
         setTime("");
         setComment("");
         toast({ title: t.booking.payTitle, description: t.booking.payBody.replace("{date}", parsed.data.booking_date).replace("{time}", parsed.data.booking_time) });
@@ -145,11 +156,21 @@ const BookingSection = () => {
             </div>
           </div>
           <div>
-            <label htmlFor="booking-service" className="block text-sm mb-2">{t.booking.service}</label>
-            <select id="booking-service" className="field" value={service} onChange={event => setService(event.target.value)} required>
-              <option value="">{t.booking.chooseService}</option>
-              {t.services.items.map((item, index) => <option key={index} value={item.name}>{item.name}</option>)}
-            </select>
+            <fieldset><legend className="block text-sm mb-2">{t.commerce.services}</legend>
+              {catalog.isError && <p role="alert">{t.commerce.error}</p>}
+              {catalog.isPending && <p role="status">{t.commerce.loading}</p>}
+              <div className="max-h-72 overflow-auto border-y border-border">
+              {(catalog.data ?? []).map(item => <label key={item.id} className="flex gap-3 items-start py-3 border-b border-border text-sm">
+                <Checkbox checked={serviceIds.includes(item.id)} onCheckedChange={checked => setServiceIds(ids => checked ? [...ids, item.id] : ids.filter(id => id !== item.id))} />
+                <span className="flex-1">{lang === 'ru' ? item.name_ru : item.name_tg}</span><span className="shrink-0">{formatPrice(item.price)} · {item.duration_minutes} {t.commerce.minutes}</span>
+              </label>)}
+              </div>
+            </fieldset>
+            <p className="text-sm text-muted-foreground mt-3">{t.commerce.addOnSite}</p>
+            <label className="flex gap-3 items-center mt-4"><Checkbox checked={home} onCheckedChange={v => setHome(v === true)} />{t.commerce.home}</label>
+            {home && <label className="block text-sm mt-3">{t.commerce.address}<input className="field mt-2" required minLength={5} maxLength={500} value={address} onChange={e => setAddress(e.target.value)} autoComplete="street-address" /></label>}
+            {chosen.length > 0 && <p className="mt-4">{t.commerce.total}: <strong>{formatPrice(quote.price)}</strong> · {quote.duration} {t.commerce.minutes}</p>}
+            {settings.isError && <p role="alert">{t.commerce.error}</p>}
           </div>
           <div>
             <label htmlFor="booking-date" className="block text-sm mb-2">{t.booking.date}</label>

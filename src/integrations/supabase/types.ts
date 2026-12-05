@@ -61,6 +61,7 @@ export type Database = {
       }
       bookings: {
         Row: {
+          address: string | null
           booking_date: string
           booking_time: string
           client_name: string
@@ -68,17 +69,22 @@ export type Database = {
           comment: string | null
           created_at: string
           deposit_amount: number | null
+          duration_minutes: number
           expires_at: string | null
           id: string
+          is_home: boolean
           pay_token: string
           receipt_path: string | null
+          service_items: NonNullable<Json>
           service_name: string
           status: string
           tg_new_notified_at: string | null
           tg_receipt_notified_at: string | null
+          total_price: number | null
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           booking_date: string
           booking_time: string
           client_name: string
@@ -86,16 +92,21 @@ export type Database = {
           comment?: string | null
           created_at?: string
           deposit_amount?: number | null
+          duration_minutes?: number
           expires_at?: string | null
           id?: string
+          is_home?: boolean
           pay_token?: string
           receipt_path?: string | null
+          service_items?: NonNullable<Json>
           service_name: string
           status?: string
           tg_new_notified_at?: string | null
           tg_receipt_notified_at?: string | null
+          total_price?: number | null
         }
         Update: {
+          address?: string | null
           booking_date?: string
           booking_time?: string
           client_name?: string
@@ -103,20 +114,25 @@ export type Database = {
           comment?: string | null
           created_at?: string
           deposit_amount?: number | null
+          duration_minutes?: number
           expires_at?: string | null
           id?: string
+          is_home?: boolean
           pay_token?: string
           receipt_path?: string | null
+          service_items?: NonNullable<Json>
           service_name?: string
           status?: string
           tg_new_notified_at?: string | null
           tg_receipt_notified_at?: string | null
+          total_price?: number | null
         }
         Relationships: []
       }
       payment_settings: {
         Row: {
           deposit_amount: number
+          home_extra_minutes: number
           id: number
           requisites: string
           updated_at: string
@@ -124,15 +140,54 @@ export type Database = {
         ComputedFields: never
         Insert: {
           deposit_amount?: number
+          home_extra_minutes?: number
           id?: number
           requisites?: string
           updated_at?: string
         }
         Update: {
           deposit_amount?: number
+          home_extra_minutes?: number
           id?: number
           requisites?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      personal_tools: {
+        Row: {
+          active: boolean
+          description_ru: string
+          description_tg: string
+          id: string
+          image_url: string | null
+          name_ru: string
+          name_tg: string
+          price: number | null
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          description_ru?: string
+          description_tg?: string
+          id?: string
+          image_url?: string | null
+          name_ru: string
+          name_tg: string
+          price?: number | null
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          description_ru?: string
+          description_tg?: string
+          id?: string
+          image_url?: string | null
+          name_ru?: string
+          name_tg?: string
+          price?: number | null
+          sort_order?: number
         }
         Relationships: []
       }
@@ -173,6 +228,40 @@ export type Database = {
         }
         Relationships: []
       }
+      services: {
+        Row: {
+          active: boolean
+          duration_minutes: number
+          id: string
+          name_ru: string
+          name_tg: string
+          premium: boolean
+          price: number | null
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          duration_minutes?: number
+          id?: string
+          name_ru: string
+          name_tg: string
+          premium?: boolean
+          price?: number | null
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          duration_minutes?: number
+          id?: string
+          name_ru?: string
+          name_tg?: string
+          premium?: boolean
+          price?: number | null
+          sort_order?: number
+        }
+        Relationships: []
+      }
       staff_telegram_ids: {
         Row: {
           created_at: string
@@ -191,6 +280,51 @@ export type Database = {
           telegram_user_id?: number
         }
         Relationships: []
+      }
+      tool_orders: {
+        Row: {
+          client_name: string
+          client_phone: string
+          created_at: string
+          id: string
+          price: number
+          product_id: string | null
+          product_name_ru: string
+          product_name_tg: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_name: string
+          client_phone: string
+          created_at?: string
+          id?: string
+          price: number
+          product_id?: string | null
+          product_name_ru: string
+          product_name_tg: string
+          status?: string
+        }
+        Update: {
+          client_name?: string
+          client_phone?: string
+          created_at?: string
+          id?: string
+          price?: number
+          product_id?: string | null
+          product_name_ru?: string
+          product_name_tg?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tool_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "personal_tools"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -237,9 +371,43 @@ export type Database = {
           token: string
         }[]
       }
+      create_catalog_booking: {
+        Args: {
+          _address?: string
+          _comment?: string
+          _date: string
+          _home?: boolean
+          _name: string
+          _phone: string
+          _services: string[]
+          _time: string
+        }
+        Returns: {
+          amount: number
+          booking_id: string
+          expires: string
+          requisites: string
+          token: string
+        }[]
+      }
+      create_tool_order: {
+        Args: { _name: string; _phone: string; _product: string }
+        Returns: string
+      }
       expire_pending_bookings: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      extend_booking: {
+        Args: { _id: string; _minutes: number }
+        Returns: undefined
+      }
+      get_busy_intervals: {
+        Args: { _date: string }
+        Returns: {
+          booking_time: string
+          duration_minutes: number
+        }[]
       }
       get_busy_slots: {
         Args: { _date: string }

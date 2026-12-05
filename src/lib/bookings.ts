@@ -22,7 +22,10 @@ export const adminBookingsKey = ["bookings", "admin"] as const;
 export const bookingSchema = z.object({
   client_name: z.string().trim().min(1).max(100),
   client_phone: z.string().trim().regex(/^\+?[\d\s()-]{9,25}$/).refine(v => normalizePhone(v) !== null),
-  service_name: z.string().trim().min(1).max(200),
+  service_name: z.string().trim().min(1).max(4000),
+  service_ids: z.array(z.string().uuid()).min(1).max(18),
+  is_home: z.boolean(),
+  address: z.string().trim().max(500),
   booking_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   booking_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   comment: z.string().trim().max(1000).optional(),
@@ -39,7 +42,8 @@ export type CreateResult = { kind: "ok"; payment: PendingPayment } | { kind: "ta
 
 export async function createBooking(input: BookingInput): Promise<CreateResult> {
   const v = bookingSchema.parse(input);
-  const { data, error } = await supabase.rpc("create_booking", { _name: v.client_name, _phone: v.client_phone, _service: v.service_name, _date: v.booking_date, _time: v.booking_time, _comment: v.comment ?? "" });
+  if (v.is_home && v.address.length < 5) throw new Error("address_required");
+  const { data, error } = await supabase.rpc("create_catalog_booking", { _name: v.client_name, _phone: v.client_phone, _services: v.service_ids, _date: v.booking_date, _time: v.booking_time, _comment: v.comment ?? "", _home: v.is_home, _address: v.address });
   if (error?.code === "23505") return { kind: "taken" };
   if (error?.message?.includes("phone_limit")) return { kind: "limit" };
   if (error) throw error;

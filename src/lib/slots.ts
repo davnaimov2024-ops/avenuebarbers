@@ -24,3 +24,12 @@ export function freeSlots(date: string, busy: string[], now: Date = new Date()):
   const taken = new Set(busy);
   return allSlots().filter(s => !taken.has(s) && (date > today || toMin(s) > toMin(time)));
 }
+
+export type BusyInterval = { booking_time: string; duration_minutes: number };
+export function freeIntervals(date: string, busy: BusyInterval[], duration: number, now: Date = new Date()): string[] {
+  if (duration <= 0) return [];
+  return freeSlots(date, [], now).filter(slot => {
+    const start = toMin(slot);
+    return start + duration <= toMin(LAST_SLOT) + SLOT_MINUTES && !busy.some(b => start < toMin(b.booking_time) + b.duration_minutes && toMin(b.booking_time) < start + duration);
+  });
+}
