@@ -100,6 +100,19 @@ export async function fetchAllBookings(): Promise<Booking[]> {
   }
 }
 
+/** Permanently deletes a closed booking, its action log (cascade) and any uploaded receipt files. Admin only (RLS). */
+export async function deleteBooking(booking: Pick<Booking, "id" | "pay_token" | "receipt_path">) {
+  const { error } = await supabase.from("bookings").delete().eq("id", booking.id);
+  if (error) throw error;
+  try {
+    const folder = `${booking.id}/${booking.pay_token}`;
+    const { data: files } = await supabase.storage.from("receipts").list(folder);
+    const paths = (files ?? []).map(f => `${folder}/${f.name}`);
+    if (booking.receipt_path && !paths.includes(booking.receipt_path)) paths.push(booking.receipt_path);
+    if (paths.length) await supabase.storage.from("receipts").remove(paths);
+  } catch (e) { console.error("receipt cleanup failed", e); }
+}
+
 export async function setBookingStatus(id: string, status: BookingStatus) {
   const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
   if (error) throw error;

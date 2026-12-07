@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { approveReview, deleteReview, fetchAllReviews, adminReviewsKey, localizeReview, reviewsKey } from "@/lib/reviews";
-import { adminBookingsKey, busySlotsKey, fetchAllBookings, setBookingStatus, moveBooking, receiptUrl, fetchBookingActions, bookingActionsKey, BOOKING_STATUSES, type Booking, type BookingStatus } from "@/lib/bookings";
+import { deleteBooking, adminBookingsKey, busySlotsKey, fetchAllBookings, setBookingStatus, moveBooking, receiptUrl, fetchBookingActions, bookingActionsKey, BOOKING_STATUSES, type Booking, type BookingStatus } from "@/lib/bookings";
 import { formatPrice } from "@/lib/catalog";
 import AdminCommerce from "@/components/AdminCommerce";
 import AdminStaff from "@/components/AdminStaff";
@@ -121,6 +121,16 @@ const Admin = () => {
     finally { setBusy(null); }
   };
 
+  const removeBooking = async (booking: Booking) => {
+    setBusy(booking.id);
+    setMsg("");
+    try {
+      await deleteBooking(booking);
+      await refreshBooking(booking);
+    } catch { setMsg(a.bookingDeleteError); }
+    finally { setBusy(null); }
+  };
+
   const statusLabel = (status: string) =>
     ({ completed: a.statusCompleted, cancelled: a.statusCancelled, pending_payment: a.statusPending, payment_review: a.statusReview, confirmed: a.statusConfirmed, rejected: a.statusRejected } as Record<string, string>)[status] ?? a.statusActive;
   const tabs: [Tab, string][] = role === "admin"
@@ -216,6 +226,15 @@ const Admin = () => {
                               </>}
                               {(booking.status === "active" || booking.status === "confirmed") && <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "completed")}>{a.complete}</Button>}
                               {["active", "confirmed", "pending_payment", "payment_review"].includes(booking.status) && <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "cancelled")}>{a.cancelBooking}</Button>}
+                              {(booking.status === "cancelled" || booking.status === "rejected") && (
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild><Button variant="outline" disabled={busy === booking.id}>{a.delete}</Button></AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader><AlertDialogTitle>{a.bookingDeleteTitle}</AlertDialogTitle><AlertDialogDescription>{a.bookingDeleteBody}</AlertDialogDescription></AlertDialogHeader>
+                                    <AlertDialogFooter><AlertDialogCancel>{a.cancel}</AlertDialogCancel><AlertDialogAction onClick={() => void removeBooking(booking)}>{a.delete}</AlertDialogAction></AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                              )}
                             </div>
                             {["active", "confirmed", "payment_review"].includes(booking.status) && (
                               <div className="flex flex-wrap gap-2 items-end">
