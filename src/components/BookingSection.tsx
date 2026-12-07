@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fetchPublicPaymentInfo, publicPaymentKey } from "@/lib/bookings";
 import { freeIntervals, nowInShop } from "@/lib/slots";
+import { BANKS, bankLink } from "@/lib/banks";
 
 const BookingSection = () => {
   const { toast } = useToast();
@@ -47,6 +48,16 @@ const BookingSection = () => {
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
   }, [payment]);
+
+  const [copied, setCopied] = useState(false);
+  const copyRequisites = async () => {
+    if (!payment) return;
+    try {
+      await navigator.clipboard.writeText(`${payment.amount} TJS\n${payment.requisites}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable */ }
+  };
 
   const sendReceipt = async () => {
     if (!payment) return;
@@ -137,6 +148,14 @@ const BookingSection = () => {
               <p className="text-muted-foreground">{t.booking.payBody.replace("{date}", payment.date).replace("{time}", payment.time)}</p>
               <p>{t.booking.payAmount}: <strong>{payment.amount} TJS</strong></p>
               <div><p className="text-sm text-muted-foreground">{t.booking.payRequisites}</p><p className="whitespace-pre-line break-words">{payment.requisites || t.booking.payNoRequisites}</p></div>
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">{t.booking.payBankTitle}</p>
+                <div className="flex flex-wrap gap-2">
+                  {BANKS.map(bank => <Button key={bank.id} asChild variant="outline" className="rounded-sm"><a href={bankLink(bank)} rel="noopener">{bank.name}</a></Button>)}
+                  <Button type="button" variant="outline" className="rounded-sm" onClick={() => void copyRequisites()}>{copied ? t.booking.payCopied : t.booking.payCopy}</Button>
+                </div>
+                <p className="text-xs text-muted-foreground">{t.booking.payBankHint}</p>
+              </div>
               <p role="timer">{t.booking.payTimer}: <strong>{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</strong></p>
               <label className="block text-sm">{t.booking.payReceipt}<input type="file" accept="image/*" className="field mt-2" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
               <Button type="button" variant="secondary" size="lg" disabled={sending} onClick={() => void sendReceipt()} className="bg-accent text-accent-foreground hover:bg-accent/90 rounded-sm">{sending ? t.booking.payUploading : t.booking.payPaid}</Button>
