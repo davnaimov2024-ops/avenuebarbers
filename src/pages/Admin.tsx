@@ -4,7 +4,10 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { approveReview, deleteReview, fetchAllReviews, adminReviewsKey, localizeReview, reviewsKey } from "@/lib/reviews";
-import { adminBookingsKey, busySlotsKey, fetchAllBookings, setBookingStatus, type Booking, type BookingStatus } from "@/lib/bookings";
+import { adminBookingsKey, busySlotsKey, fetchAllBookings, setBookingStatus, moveBooking, receiptUrl, fetchBookingActions, bookingActionsKey, BOOKING_STATUSES, type Booking, type BookingStatus } from "@/lib/bookings";
+import { formatPrice } from "@/lib/catalog";
+import AdminCommerce from "@/components/AdminCommerce";
+import AdminStaff from "@/components/AdminStaff";
 import { nowInShop } from "@/lib/slots";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,11 +21,16 @@ const Admin = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [role, setRole] = useState<"admin" | "manager" | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>("all");
+  const [extendBy, setExtendBy] = useState<Record<string, number>>({});
+  const [moveTo, setMoveTo] = useState<Record<string, { date: string; time: string }>>({});
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [tab, setTab] = useState<"reviews" | "bookings">("reviews");
+  type Tab = "bookings" | "history" | "reviews" | "services" | "tools" | "orders" | "settings" | "staff";
+  const [tab, setTab] = useState<Tab>("bookings");
   const [filter, setFilter] = useState<"all" | "today" | "date">("all");
   const [filterDate, setFilterDate] = useState(nowInShop().date);
 
@@ -33,17 +41,46 @@ const Admin = () => {
   }, []);
 
   useEffect(() => {
-    if (!session) { setIsAdmin(null); return; }
-    supabase.rpc("has_role", { _user_id: session.user.id, _role: "admin" }).then(({ data }) => setIsAdmin(data === true));
+    if (!session) { setIsAdmin(null); setRole(null); return; }
+    void (async () => {
+      const id = session.user.id;
+      const admin = (await supabase.rpc("has_role", { _user_id: id, _role: "admin" })).data === true;
+      const manager = !admin && (await supabase.rpc("has_role", { _user_id: id, _role: "manager" })).data === true;
+      setRole(admin ? "admin" : manager ? "manager" : null); setIsAdmin(admin || manager);
+    })();
   }, [session]);
 
-  const reviewsQuery = useQuery({ queryKey: adminReviewsKey, queryFn: fetchAllReviews, enabled: !!isAdmin, refetchInterval: 10000 });
+  const reviewsQuery = useQuery({ queryKey: adminReviewsKey, queryFn: fetchAllReviews, enabled: role === "admin", refetchInterval: 10000 });
   const bookingsQuery = useQuery({ queryKey: adminBookingsKey, queryFn: fetchAllBookings, enabled: !!isAdmin, refetchInterval: 10000 });
   const reviews = reviewsQuery.data ?? [];
   const bookings = bookingsQuery.data ?? [];
+  const actionsQuery = useQuery({ queryKey: bookingActionsKey, queryFn: fetchBookingActions, enabled: !!isAdmin && tab === "history", refetchInterval: 10000 });
   const filteredBookings = bookings.filter(booking =>
-    filter === "all" || booking.booking_date === (filter === "today" ? nowInShop().date : filterDate),
+    (filter === "all" || booking.booking_date === (filter === "today" ? nowInShop().date : filterDate)) &&
+    (statusFilter === "all" || booking.status === statusFilter),
   );
+  const refreshBooking = async (booking: Booking) => {
+    await qc.invalidateQueries({ queryKey: adminBookingsKey });
+    await qc.invalidateQueries({ queryKey: ["bookings"] });
+    await qc.invalidateQueries({ queryKey: busySlotsKey(booking.booking_date) });
+  };
+  const extend = async (booking: Booking) => {
+    setBusy(booking.id); setMsg("");
+    const { error } = await supabase.rpc("extend_booking", { _id: booking.id, _minutes: extendBy[booking.id] ?? 20 });
+    if (error) setMsg(t.commerce.conflict); else { setMsg(t.commerce.saved); await refreshBooking(booking); }
+    setBusy(null);
+  };
+  const move = async (booking: Booking) => {
+    const target = moveTo[booking.id]; if (!target?.date || !target.time) return;
+    setBusy(booking.id); setMsg("");
+    try { await moveBooking(booking.id, target.date, target.time); setMsg(t.commerce.saved); await refreshBooking(booking); }
+    catch { setMsg(a.moveError); } finally { setBusy(null); }
+  };
+  const openReceipt = async (path: string) => {
+    const w = window.open("", "_blank");
+    try { const url = await receiptUrl(path); if (w) w.location.href = url; else window.location.href = url; }
+    catch { w?.close(); setMsg(a.receiptError); }
+  };
 
   const login = async (event: FormEvent) => {
     event.preventDefault();
@@ -79,14 +116,16 @@ const Admin = () => {
     setMsg("");
     try {
       await setBookingStatus(booking.id, status);
-      await qc.invalidateQueries({ queryKey: adminBookingsKey });
-      await qc.invalidateQueries({ queryKey: busySlotsKey(booking.booking_date) });
+      await refreshBooking(booking);
     } catch { setMsg(a.statusError); }
     finally { setBusy(null); }
   };
 
   const statusLabel = (status: string) =>
-    status === "completed" ? a.statusCompleted : status === "cancelled" ? a.statusCancelled : a.statusActive;
+    ({ completed: a.statusCompleted, cancelled: a.statusCancelled, pending_payment: a.statusPending, payment_review: a.statusReview, confirmed: a.statusConfirmed, rejected: a.statusRejected } as Record<string, string>)[status] ?? a.statusActive;
+  const tabs: [Tab, string][] = role === "admin"
+    ? [["bookings", a.tabBookings], ["history", a.history], ["reviews", a.tabReviews], ["services", t.commerce.services], ["tools", t.commerce.tools], ["orders", t.commerce.orders], ["settings", a.tabSettings], ["staff", a.tabStaff]]
+    : [["bookings", a.tabBookings], ["history", a.history]];
 
   return (
     <main className="min-h-screen section-padding py-12 max-w-[1000px] mx-auto">
@@ -106,12 +145,19 @@ const Admin = () => {
           <div className="flex items-center justify-between mb-6 text-sm text-muted-foreground gap-4"><span className="break-all">{session.user.email}</span><Button variant="ghost" onClick={() => void supabase.auth.signOut()}>{a.logout}</Button></div>
           {isAdmin === null ? <p role="status">{a.loading}</p> : !isAdmin ? <p role="alert">{a.denied}</p> : (
             <>
-              <div className="flex gap-2 border-b border-border mb-8" role="tablist">
-                <Button role="tab" aria-selected={tab === "reviews"} variant={tab === "reviews" ? "secondary" : "ghost"} onClick={() => { setTab("reviews"); setMsg(""); }}>{a.tabReviews}</Button>
-                <Button role="tab" aria-selected={tab === "bookings"} variant={tab === "bookings" ? "secondary" : "ghost"} onClick={() => { setTab("bookings"); setMsg(""); }}>{a.tabBookings}</Button>
+              <div className="flex flex-wrap gap-2 border-b border-border mb-8 pb-2" role="tablist">
+                {tabs.map(([key, label]) => <Button key={key} role="tab" aria-selected={tab === key} variant={tab === key ? "secondary" : "ghost"} onClick={() => { setTab(key); setMsg(""); }}>{label}</Button>)}
               </div>
-
-              {tab === "reviews" && (
+              {role === "admin" && (tab === "services" || tab === "tools" || tab === "orders" || tab === "settings") && <AdminCommerce mode={tab} />}
+              {role === "admin" && tab === "staff" && <AdminStaff />}
+              {tab === "history" && (
+                <section role="tabpanel">
+                  <h2 className="font-display text-2xl mb-5">{a.history}</h2>
+                  {actionsQuery.isPending ? <p role="status">{a.loading}</p> : actionsQuery.isError ? <p role="alert">{a.bookingsError}</p> : actionsQuery.data.length === 0 ? <p>{a.historyEmpty}</p> :
+                    <ul>{actionsQuery.data.map(x => <li key={x.id} className="border-t border-border py-3 text-sm"><span className="text-muted-foreground">{new Date(x.created_at).toLocaleString(lang === "ru" ? "ru-RU" : "tg-TJ", { timeZone: "Asia/Dushanbe" })}</span> · {x.actor_name} ({x.source}) · {x.action === "extend" ? t.commerce.historyExtend : x.action === "move" ? t.commerce.historyMove : t.commerce.historyStatus}: {x.action === "status" ? `${statusLabel(x.from_value ?? "")} → ${statusLabel(x.to_value ?? "")}` : `${x.from_value ?? ""} → ${x.to_value ?? ""}`}</li>)}</ul>}
+                </section>
+              )}
+              {role === "admin" && tab === "reviews" && (
                 <section role="tabpanel">
                   {reviewsQuery.isPending ? <p role="status">{a.loading}</p> : reviewsQuery.isError ? <div role="alert"><p>{a.loadError}</p><Button variant="ghost" onClick={() => void reviewsQuery.refetch()}>{a.retry}</Button></div> :
                     reviews.length === 0 ? <p>{a.empty}</p> : (
@@ -146,6 +192,7 @@ const Admin = () => {
                     <div className="flex flex-wrap items-end gap-2">
                       <Button variant={filter === "all" ? "secondary" : "outline"} onClick={() => setFilter("all")}>{a.filterAll}</Button>
                       <Button variant={filter === "today" ? "secondary" : "outline"} onClick={() => setFilter("today")}>{a.filterToday}</Button>
+                      <label className="text-sm">{a.filterStatus}<select className="field mt-1 w-auto block" value={statusFilter} onChange={event => setStatusFilter(event.target.value as "all" | BookingStatus)}><option value="all">{a.allStatuses}</option>{BOOKING_STATUSES.map(s => <option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
                       <label className="text-sm">{a.filterDate}<Input type="date" value={filterDate} onChange={event => { setFilterDate(event.target.value); setFilter("date"); }} className="mt-1 w-auto" /></label>
                     </div>
                   </div>
@@ -160,10 +207,23 @@ const Admin = () => {
                               <p className="text-sm break-words">{booking.service_name}</p>
                             </div>
                             {booking.comment && <p className="text-sm text-muted-foreground break-words">{booking.comment}</p>}
-                            {booking.status === "active" && (
-                              <div className="flex flex-wrap gap-2">
-                                <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "completed")}>{a.complete}</Button>
-                                <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "cancelled")}>{a.cancelBooking}</Button>
+                            <p className="text-sm text-muted-foreground">{booking.duration_minutes} {t.commerce.minutes}{booking.total_price !== null && ` · ${formatPrice(booking.total_price)}`}{booking.deposit_amount !== null && ` · ${a.deposit}: ${formatPrice(booking.deposit_amount)}`}{booking.is_home && ` · ${t.commerce.address}: ${booking.address ?? ""}`}</p>
+                            <div className="flex flex-wrap gap-2 items-end">
+                              {booking.receipt_path && <Button variant="outline" onClick={() => void openReceipt(booking.receipt_path!)}>{a.viewReceipt}</Button>}
+                              {booking.status === "payment_review" && <>
+                                <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "confirmed")}>{a.confirmPayment}</Button>
+                                <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "rejected")}>{a.rejectPayment}</Button>
+                              </>}
+                              {(booking.status === "active" || booking.status === "confirmed") && <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "completed")}>{a.complete}</Button>}
+                              {["active", "confirmed", "pending_payment", "payment_review"].includes(booking.status) && <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "cancelled")}>{a.cancelBooking}</Button>}
+                            </div>
+                            {["active", "confirmed", "payment_review"].includes(booking.status) && (
+                              <div className="flex flex-wrap gap-2 items-end">
+                                <label className="text-sm">{t.commerce.extendMinutes}<Input type="number" min="1" max="480" value={extendBy[booking.id] ?? 20} onChange={e => setExtendBy({ ...extendBy, [booking.id]: Number(e.target.value) })} className="mt-1 w-24" /></label>
+                                <Button variant="outline" disabled={busy === booking.id} onClick={() => void extend(booking)}>{t.commerce.extend}</Button>
+                                <Input type="date" aria-label={a.filterDate} value={moveTo[booking.id]?.date ?? booking.booking_date} onChange={e => setMoveTo({ ...moveTo, [booking.id]: { date: e.target.value, time: moveTo[booking.id]?.time ?? booking.booking_time } })} className="w-auto" />
+                                <Input type="time" step="600" aria-label={a.move} value={moveTo[booking.id]?.time ?? booking.booking_time} onChange={e => setMoveTo({ ...moveTo, [booking.id]: { date: moveTo[booking.id]?.date ?? booking.booking_date, time: e.target.value } })} className="w-auto" />
+                                <Button variant="outline" disabled={busy === booking.id || !moveTo[booking.id]} onClick={() => void move(booking)}>{a.moveSave}</Button>
                               </div>
                             )}
                           </li>
