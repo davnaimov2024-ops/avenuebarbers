@@ -35,17 +35,26 @@ Deno.serve(async (req) => {
     ].filter(Boolean).join("\n");
     const reply_markup = decisionKeyboard(b.id);
 
-    if (kind === "receipt" && b.receipt_path) {
-      const { data: signed } = await db.storage.from("receipts").createSignedUrl(b.receipt_path, 600);
-      if (signed?.signedUrl) {
-        try {
-          await tg("sendPhoto", { chat_id: chatId, photo: signed.signedUrl, caption: text, parse_mode: "HTML", reply_markup });
-          return json({ ok: true });
-        } catch { /* fall back to text */ }
+    try {
+      if (kind === "receipt" && b.receipt_path) {
+        const { data: signed } = await db.storage.from("receipts").createSignedUrl(b.receipt_path, 600);
+        if (signed?.signedUrl) {
+          try {
+            await tg("sendPhoto", { chat_id: chatId, photo: signed.signedUrl, caption: text, parse_mode: "HTML", reply_markup });
+            return json({ ok: true });
+          } catch { /* fall back to text */ }
+        }
       }
+      await tg("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", reply_markup });
+      return json({ ok: true });
+    } catch (sendError) {
+      // Telegram refused the message: release the once-only marker so the event can be retried,
+      // and keep the reason in booking_actions so it can be read without the function logs.
+      const reason = String(sendError instanceof Error ? sendError.message : sendError).slice(0, 300);
+      await db.from("bookings").update({ [col]: null }).eq("id", booking_id);
+      await db.from("booking_actions").insert({ booking_id, actor_name: "telegram-notify", source: "telegram", action: "status", from_value: "notify_error", to_value: reason });
+      throw sendError;
     }
-    await tg("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", reply_markup });
-    return json({ ok: true });
   } catch (e) {
     console.error(e);
     return json({ error: String(e instanceof Error ? e.message : e) }, 500);
