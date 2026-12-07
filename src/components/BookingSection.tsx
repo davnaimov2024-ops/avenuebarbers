@@ -7,14 +7,14 @@ import { bookingSchema, busySlotsKey, createBooking, notifyTelegram, submitRecei
 import { useServices, quoteServices, formatPrice } from "@/lib/catalog";
 import { supabase } from "@/integrations/supabase/client";
 import { Checkbox } from "@/components/ui/checkbox";
-import { fetchPaymentSettings, paymentSettingsKey } from "@/lib/bookings";
+import { fetchPublicPaymentInfo, publicPaymentKey } from "@/lib/bookings";
 import { freeIntervals, nowInShop } from "@/lib/slots";
 
 const BookingSection = () => {
   const { toast } = useToast();
   const { t, lang } = useLanguage();
   const catalog = useServices();
-  const settings = useQuery({ queryKey: paymentSettingsKey, queryFn: fetchPaymentSettings, refetchInterval: 10000 });
+  const settings = useQuery({ queryKey: publicPaymentKey, queryFn: fetchPublicPaymentInfo, refetchInterval: 10000 });
   const queryClient = useQueryClient();
   const today = nowInShop().date;
   const maxDate = useMemo(() => {

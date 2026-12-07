@@ -62,6 +62,17 @@ export async function submitReceipt(payment: PendingPayment, file: File): Promis
   return data === true;
 }
 
+export const publicPaymentKey = ["payment_public"] as const;
+export type PublicPaymentInfo = { deposit_amount: number; home_extra_minutes: number };
+
+/** Public, safe subset of payment settings (no requisites): the table itself is staff-only. */
+export async function fetchPublicPaymentInfo(): Promise<PublicPaymentInfo | null> {
+  const { data, error } = await supabase.rpc("get_public_payment_info");
+  if (error) throw error;
+  const row = data?.[0];
+  return row ? { deposit_amount: Number(row.deposit_amount), home_extra_minutes: Number(row.home_extra_minutes) } : null;
+}
+
 export async function fetchPaymentSettings(): Promise<PaymentSettings | null> {
   const { data, error } = await supabase.from("payment_settings").select("*").eq("id", 1).maybeSingle();
   if (error) throw error;
