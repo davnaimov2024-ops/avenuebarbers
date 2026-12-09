@@ -409,19 +409,19 @@ export type Database = {
           duration_minutes: number
         }[]
       }
-      get_public_payment_info: {
-        Args: never
-        Returns: {
-          deposit_amount: number
-          home_extra_minutes: number
-        }[]
-      }
       get_busy_slots: {
         Args: { _date: string }
         Returns: {
           booking_date: string
           booking_time: string
           status: string
+        }[]
+      }
+      get_public_payment_info: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          deposit_amount: number
+          home_extra_minutes: number
         }[]
       }
       has_role: {
