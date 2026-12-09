@@ -6,7 +6,8 @@ import { clientTg, clientWebhookSecret } from "../_shared/client-telegram.ts";
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }),
-  z.object({ action: z.literal("create"), email: z.string().trim().email().max(255), password: z.string().min(8).max(72) }),
+  z.object({ action: z.literal("create"), email: z.string().trim().email().max(255), password: z.string().min(8).max(72), role: z.enum(["admin", "manager"]).default("manager") }),
+  z.object({ action: z.literal("set_role"), user_id: z.string().uuid(), role: z.enum(["admin", "manager"]) }),
   z.object({ action: z.literal("remove"), user_id: z.string().uuid() }),
   z.object({ action: z.literal("telegram_setup") }),
   z.object({ action: z.literal("client_bot_setup") }),
@@ -43,12 +44,21 @@ Deno.serve(async (req) => {
     if (b.action === "create") {
       const { data, error } = await db.auth.admin.createUser({ email: b.email, password: b.password, email_confirm: true });
       if (error || !data.user) return json({ error: error?.message ?? "create_failed" }, 400);
-      const { error: rErr } = await db.from("user_roles").insert({ user_id: data.user.id, role: "manager" });
+      const { error: rErr } = await db.from("user_roles").insert({ user_id: data.user.id, role: b.role });
       if (rErr) throw rErr;
       return json({ ok: true, user_id: data.user.id });
     }
+    if (b.action === "set_role") {
+      if (b.user_id === u.user.id) return json({ error: "cannot_change_own_role" }, 400);
+      const { error: delErr } = await db.from("user_roles").delete().eq("user_id", b.user_id);
+      if (delErr) throw delErr;
+      const { error: insErr } = await db.from("user_roles").insert({ user_id: b.user_id, role: b.role });
+      if (insErr) throw insErr;
+      return json({ ok: true });
+    }
     if (b.action === "remove") {
-      const { error } = await db.from("user_roles").delete().eq("user_id", b.user_id).eq("role", "manager");
+      if (b.user_id === u.user.id) return json({ error: "cannot_remove_self" }, 400);
+      const { error } = await db.from("user_roles").delete().eq("user_id", b.user_id);
       if (error) throw error;
       return json({ ok: true });
     }

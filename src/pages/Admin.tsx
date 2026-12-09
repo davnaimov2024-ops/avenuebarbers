@@ -135,7 +135,7 @@ const Admin = () => {
     ({ completed: a.statusCompleted, cancelled: a.statusCancelled, pending_payment: a.statusPending, payment_review: a.statusReview, confirmed: a.statusConfirmed, rejected: a.statusRejected } as Record<string, string>)[status] ?? a.statusActive;
   const tabs: [Tab, string][] = role === "admin"
     ? [["bookings", a.tabBookings], ["history", a.history], ["reviews", a.tabReviews], ["services", t.commerce.services], ["tools", t.commerce.tools], ["orders", t.commerce.orders], ["settings", a.tabSettings], ["staff", a.tabStaff]]
-    : [["bookings", a.tabBookings], ["history", a.history]];
+    : [["bookings", a.tabBookings]];
 
   return (
     <main className="min-h-screen section-padding py-12 max-w-[1000px] mx-auto">
@@ -160,7 +160,7 @@ const Admin = () => {
               </div>
               {role === "admin" && (tab === "services" || tab === "tools" || tab === "orders" || tab === "settings") && <AdminCommerce mode={tab} />}
               {role === "admin" && tab === "staff" && <AdminStaff />}
-              {tab === "history" && (
+              {role === "admin" && tab === "history" && (
                 <section role="tabpanel">
                   <h2 className="font-display text-2xl mb-5">{a.history}</h2>
                   {actionsQuery.isPending ? <p role="status">{a.loading}</p> : actionsQuery.isError ? <p role="alert">{a.bookingsError}</p> : actionsQuery.data.length === 0 ? <p>{a.historyEmpty}</p> :
@@ -226,7 +226,7 @@ const Admin = () => {
                               </>}
                               {(booking.status === "active" || booking.status === "confirmed") && <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "completed")}>{a.complete}</Button>}
                               {["active", "confirmed", "pending_payment", "payment_review"].includes(booking.status) && <Button variant="outline" disabled={busy === booking.id} onClick={() => void changeStatus(booking, "cancelled")}>{a.cancelBooking}</Button>}
-                              {(booking.status === "cancelled" || booking.status === "rejected") && (
+                              {role === "admin" && (booking.status === "cancelled" || booking.status === "rejected") && (
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild><Button variant="outline" disabled={busy === booking.id}>{a.delete}</Button></AlertDialogTrigger>
                                   <AlertDialogContent>
