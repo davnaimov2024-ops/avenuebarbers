@@ -5,3 +5,4 @@
 - Centralize official contact links in one module so the contact section and footer cannot diverge.
 - Store bilingual review content only in the reviews table and use one shared query with periodic refetch; deleted reviews must never return from dictionary fallbacks.
 - Enforce review deletion through database RLS and a protected user_roles table; /admin uses verified email/password authentication, never client-side passwords or role storage.
+- Keep client reminder eligibility in a service-role-only database function and invoke delivery through managed authenticated HTTP schedules; this centralizes privacy and deduplication without exposing client contacts.

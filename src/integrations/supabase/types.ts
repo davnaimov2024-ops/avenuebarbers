@@ -129,6 +129,31 @@ export type Database = {
         }
         Relationships: []
       }
+      client_reminders: {
+        Row: {
+          chat_id: number
+          created_at: string | null
+          lang: string
+          opted_in: boolean
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: number
+          created_at?: string | null
+          lang?: string
+          opted_in?: boolean
+          phone: string
+        }
+        Update: {
+          chat_id?: number
+          created_at?: string | null
+          lang?: string
+          opted_in?: boolean
+          phone?: string
+        }
+        Relationships: []
+      }
       payment_settings: {
         Row: {
           deposit_amount: number
@@ -190,6 +215,33 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      reminder_sent: {
+        Row: {
+          booking_id: string
+          kind: string
+          sent_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          kind: string
+          sent_at?: string | null
+        }
+        Update: {
+          booking_id?: string
+          kind?: string
+          sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_sent_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reviews: {
         Row: {
@@ -393,6 +445,18 @@ export type Database = {
       create_tool_order: {
         Args: { _name: string; _phone: string; _product: string }
         Returns: string
+      }
+      due_client_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          booking_id: string
+          booking_time: string
+          chat_id: number
+          days_since: number
+          kind: string
+          lang: string
+          service_name: string
+        }[]
       }
       expire_pending_bookings: {
         Args: Record<PropertyKey, never>

@@ -71,6 +71,20 @@
       "when": 1796454781329,
       "tag": "0009_service_catalog_multi_booking_tools",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796837921611,
+      "tag": "0010_client_telegram_reminders_and_reconcile_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796838041184,
+      "tag": "0011_restrict_client_reminder_authenticated_grants",
+      "breakpoints": true
     }
   ]
 }
