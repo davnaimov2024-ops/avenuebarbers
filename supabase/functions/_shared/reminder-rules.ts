@@ -1,23 +1,26 @@
 // ============================================================
-// Правила напоминаний. Здесь место для Давида (см. TODO).
+// Правила напоминаний.
 // ============================================================
 
 export type ServiceKind = "haircut" | "beard";
 
 /**
- * TODO (Давид): ЗАМЕНИ на свою функцию.
- * days: сколько дней прошло с последнего визита.
- * service: "haircut" (стрижка) порог 28 дней, "beard" (борода) порог 14 дней.
- * Сейчас здесь заглушка: она работает, но не учитывает service.
- * Твоя версия из редактора подойдёт, добавь только типы: (days: number, service: ServiceKind).
+ * Автор: Давид.
+ * days: сколько дней прошло с последнего визита (считает база данных).
+ * service: "beard" (борода) напоминаем через 14 дней, иначе (стрижка) через 28.
  */
-export function shouldRemind(days: number, service: ServiceKind): boolean {
-  return days >= 28;
-}
+export const shouldRemind = (days: number, service: ServiceKind): boolean => {
+  const haircutTimeDays = 28;
+  const beardTimeDays = 14;
+  if (service === "beard") {
+    return days >= beardTimeDays;
+  }
+  return days >= haircutTimeDays;
+};
 
-/** Определяет тип визита по названию услуги: только борода или обычная стрижка. */
+/** Тип визита: "beard", если все услуги в записи про бороду или бритьё, иначе "haircut". */
 export function serviceKind(serviceName: string): ServiceKind {
-  const name = serviceName.toLowerCase();
-  const beardOnly = name.includes("бород") && !name.includes("стриж");
-  return beardOnly ? "beard" : "haircut";
+  const parts = serviceName.toLowerCase().split("+").map(part => part.trim()).filter(Boolean);
+  const isBeard = (part: string) => part.includes("бород") || part.includes("брит");
+  return parts.length > 0 && parts.every(isBeard) ? "beard" : "haircut";
 }
