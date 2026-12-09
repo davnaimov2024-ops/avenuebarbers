@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { fetchPublicPaymentInfo, publicPaymentKey } from "@/lib/bookings";
 import { freeIntervals, nowInShop } from "@/lib/slots";
 import { BANKS, bankLink } from "@/lib/banks";
+import { CLIENT_BOT_ENABLED, clientBotLink } from "@/lib/telegram";
 
 const BookingSection = () => {
   const { toast } = useToast();
@@ -156,6 +157,12 @@ const BookingSection = () => {
                 </div>
                 <p className="text-xs text-muted-foreground">{t.booking.payBankHint}</p>
               </div>
+              {CLIENT_BOT_ENABLED && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">{t.booking.remindHint}</p>
+                  <Button asChild variant="outline" className="rounded-sm"><a href={clientBotLink(payment.token, lang)} target="_blank" rel="noopener">{t.booking.remindButton}</a></Button>
+                </div>
+              )}
               <p role="timer">{t.booking.payTimer}: <strong>{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</strong></p>
               <label className="block text-sm">{t.booking.payReceipt}<input type="file" accept="image/*" className="field mt-2" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
               <Button type="button" variant="secondary" size="lg" disabled={sending} onClick={() => void sendReceipt()} className="bg-accent text-accent-foreground hover:bg-accent/90 rounded-sm">{sending ? t.booking.payUploading : t.booking.payPaid}</Button>

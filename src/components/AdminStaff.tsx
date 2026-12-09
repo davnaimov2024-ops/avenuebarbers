@@ -46,6 +46,7 @@ export default function AdminStaff() {
         <label className="text-sm">{a.tgLabel}<Input name="label" required maxLength={100} /></label>
         <Button type="submit" variant="outline" disabled={busy}>{a.tgAdd}</Button></form>
       <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void run(() => staffCall({ action: "telegram_setup" }), a.tgSetupDone)}>{a.tgSetup}</Button>
+      <Button className="mt-4 ml-3" variant="outline" disabled={busy} onClick={() => void run(() => staffCall({ action: "client_bot_setup" }), a.tgSetupDone)}>{a.clientBotSetup}</Button>
     </div>
     {msg && <p role="status">{msg}</p>}
   </section>;

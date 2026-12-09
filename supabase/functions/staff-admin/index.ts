@@ -2,12 +2,14 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { tg, webhookSecret } from "../_shared/telegram.ts";
+import { clientTg, clientWebhookSecret } from "../_shared/client-telegram.ts";
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }),
   z.object({ action: z.literal("create"), email: z.string().trim().email().max(255), password: z.string().min(8).max(72) }),
   z.object({ action: z.literal("remove"), user_id: z.string().uuid() }),
   z.object({ action: z.literal("telegram_setup") }),
+  z.object({ action: z.literal("client_bot_setup") }),
 ]);
 
 const json = (data: unknown, status = 200) =>
@@ -48,6 +50,11 @@ Deno.serve(async (req) => {
     if (b.action === "remove") {
       const { error } = await db.from("user_roles").delete().eq("user_id", b.user_id).eq("role", "manager");
       if (error) throw error;
+      return json({ ok: true });
+    }
+    if (b.action === "client_bot_setup") {
+      const clientUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/client-bot-webhook`;
+      await clientTg("setWebhook", { url: clientUrl, secret_token: await clientWebhookSecret(), allowed_updates: ["message"] });
       return json({ ok: true });
     }
     const url = `${Deno.env.get("SUPABASE_URL")}/functions/v1/telegram-webhook`;
