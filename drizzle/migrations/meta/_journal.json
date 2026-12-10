@@ -85,6 +85,13 @@
       "when": 1796838041184,
       "tag": "0011_restrict_client_reminder_authenticated_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796913871240,
+      "tag": "0012_publish_reviews_immediately",
+      "breakpoints": true
     }
   ]
 }
