@@ -2,6 +2,8 @@
 // Accepts only requests carrying the webhook secret; bookings are shown only to staff listed in staff_telegram_ids.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { safeEqual, tg, webhookSecret } from "../_shared/telegram.ts";
+import { clientTg } from "../_shared/client-telegram.ts";
+import { TEXTS } from "../_shared/reminder-texts.ts";
 
 const ok = () => new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
 
@@ -72,7 +74,7 @@ Deno.serve(async (req) => {
   const to = m[1] === "c" ? "confirmed" : "rejected";
   const { data: before } = await db.from("bookings").select("status").eq("id", m[2]).maybeSingle();
   const { data: b } = await db.from("bookings").update({ status: to }).eq("id", m[2])
-    .in("status", ["pending_payment", "payment_review"]).select("id, booking_date, booking_time").maybeSingle();
+    .in("status", ["pending_payment", "payment_review"]).select("id, booking_date, booking_time, client_phone").maybeSingle();
   if (!b) {
     await tg("answerCallbackQuery", { callback_query_id: cq.id, text: "Запись уже обработана", show_alert: true });
     return ok();
@@ -81,6 +83,14 @@ Deno.serve(async (req) => {
   await db.from("booking_actions").insert({ booking_id: b.id, actor_name: who, source: "telegram", action: "status", from_value: before?.status ?? null, to_value: to });
 
   await tg("answerCallbackQuery", { callback_query_id: cq.id, text: to === "confirmed" ? "Подтверждено" : "Отклонено" });
+
+  // Tell the client, if they connected the client bot.
+  const { data: link } = await db.from("client_reminders").select("chat_id, lang").eq("phone", b.client_phone).eq("opted_in", true).maybeSingle();
+  if (link) {
+    const t = TEXTS[link.lang === "tg" ? "tg" : "ru"];
+    const text = to === "confirmed" ? t.confirmed(b.booking_date, b.booking_time) : t.rejected(b.booking_date, b.booking_time);
+    await clientTg("sendMessage", { chat_id: link.chat_id, text }).catch((e) => console.error("client notify failed", e));
+  }
   if (cq.message?.chat?.id) {
     await tg("editMessageReplyMarkup", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
     await tg("sendMessage", { chat_id: cq.message.chat.id, reply_to_message_id: cq.message.message_id, text: `${to === "confirmed" ? "✅ Подтвердил(а)" : "❌ Отклонил(а)"}: ${staff.label}` }).catch(() => {});

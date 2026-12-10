@@ -144,6 +144,13 @@ const BookingSection = () => {
             {reviewed ? (<>
               <h3 className="font-display text-2xl">{t.booking.payReviewTitle}</h3>
               <p>{t.booking.payReviewBody.replace("{date}", payment.date).replace("{time}", payment.time)}</p>
+              {CLIENT_BOT_ENABLED && (
+                <div className="space-y-3 pt-2">
+                  <p>{t.booking.remindAfterPay}</p>
+                  <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90 rounded-sm"><a href={clientBotLink(payment.token, lang)} target="_blank" rel="noopener">{t.booking.remindButton}</a></Button>
+                  <p className="text-xs text-muted-foreground">{t.booking.remindStartHint}</p>
+                </div>
+              )}
             </>) : left === 0 ? <p role="alert">{t.booking.payExpired}</p> : (<>
               <h3 className="font-display text-2xl">{t.booking.payTitle}</h3>
               <p className="text-muted-foreground">{t.booking.payBody.replace("{date}", payment.date).replace("{time}", payment.time)}</p>
