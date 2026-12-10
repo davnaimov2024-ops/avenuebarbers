@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
     const url = `${Deno.env.get("SUPABASE_URL")}/functions/v1/telegram-webhook`;
-    await tg("setWebhook", { url, secret_token: await webhookSecret(), allowed_updates: ["callback_query"] });
+    await tg("setWebhook", { url, secret_token: await webhookSecret(), allowed_updates: ["callback_query", "message"] });
     return json({ ok: true });
   } catch (e) {
     console.error(e);

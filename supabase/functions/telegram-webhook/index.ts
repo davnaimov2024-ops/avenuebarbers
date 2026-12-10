@@ -1,14 +1,62 @@
-// Telegram button callbacks. Accepts only requests carrying the webhook secret and only staff listed in staff_telegram_ids.
+// Staff bot: button callbacks in the channel, plus private commands /start, /id, /today, /tomorrow.
+// Accepts only requests carrying the webhook secret; bookings are shown only to staff listed in staff_telegram_ids.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { safeEqual, tg, webhookSecret } from "../_shared/telegram.ts";
 
 const ok = () => new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
+
+const STATUS: Record<string, string> = {
+  pending_payment: "ждёт оплаты", payment_review: "чек на проверке", confirmed: "подтверждена", active: "активна",
+};
+
+function shopDate(offsetDays = 0): string {
+  const d = new Date(Date.now() + offsetDays * 86_400_000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dushanbe" }).format(d); // YYYY-MM-DD
+}
+
+// deno-lint-ignore no-explicit-any
+async function handleMessage(db: any, msg: any) {
+  const chatId: number = msg.chat.id;
+  const userId: number = msg.from.id;
+  const text = String(msg.text).trim();
+  const say = (t: string) => tg("sendMessage", { chat_id: chatId, text: t });
+  const { data: staff } = await db.from("staff_telegram_ids").select("label").eq("telegram_user_id", userId).maybeSingle();
+
+  if (/^\/id(@\w+)?$/i.test(text)) return say(`Ваш Telegram ID: ${userId}`);
+
+  const day = /^\/(today|tomorrow)(@\w+)?$/i.exec(text);
+  if (day) {
+    if (!staff) return say(`Нет доступа. Ваш Telegram ID: ${userId}. Передайте его админу, чтобы он добавил вас в «Сотрудники → Telegram».`);
+    const date = shopDate(day[1].toLowerCase() === "tomorrow" ? 1 : 0);
+    const { data: rows, error } = await db.from("bookings")
+      .select("booking_time, client_name, client_phone, service_name, status, duration_minutes")
+      .eq("booking_date", date).in("status", Object.keys(STATUS)).order("booking_time");
+    if (error) return say("Не удалось загрузить записи. Попробуйте ещё раз.");
+    if (!rows?.length) return say(`${date}: записей нет.`);
+    const lines = rows.map((r: Record<string, unknown>) =>
+      `${r.booking_time} · ${r.client_name} · ${r.client_phone}\n   ${r.service_name}${r.duration_minutes ? ` (${r.duration_minutes} мин)` : ""} · ${STATUS[String(r.status)] ?? r.status}`);
+    return say(`Записи на ${date} (${rows.length}):\n\n${lines.join("\n\n")}`);
+  }
+
+  // /start, /help and anything else
+  return say(staff
+    ? `Привет, ${staff.label}! Это рабочий бот Avenue Barbers.\n\n/today: записи на сегодня\n/tomorrow: записи на завтра\n/id: ваш Telegram ID\n\nНовые записи и чеки приходят в канал сотрудников с кнопками «Подтвердить» и «Отклонить».`
+    : `Это рабочий бот Avenue Barbers для сотрудников.\n\nВаш Telegram ID: ${userId}\nПередайте его админу, чтобы он добавил вас в «Сотрудники → Telegram». После этого здесь будут доступны записи на сегодня и завтра.`);
+}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   if (!safeEqual(req.headers.get("X-Telegram-Bot-Api-Secret-Token"), await webhookSecret())) return new Response("Unauthorized", { status: 401 });
 
   const update = await req.json().catch(() => null);
+
+  const msg = update?.message;
+  if (msg?.chat?.type === "private" && msg.from?.id && typeof msg.text === "string") {
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    await handleMessage(db, msg).catch((e) => console.error(e));
+    return ok();
+  }
+
   const cq = update?.callback_query;
   if (!cq?.id || !cq.from?.id || typeof cq.data !== "string") return ok();
   const m = /^([cr]):([0-9a-f-]{36})$/.exec(cq.data);
