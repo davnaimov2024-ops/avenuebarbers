@@ -7,7 +7,7 @@ import TestimonialsSection from "@/components/TestimonialsSection";
 import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
 import MobileStickyBar from "@/components/MobileStickyBar";
-import PersonalToolsSection from "@/components/PersonalToolsSection";
+// Раздел «Личные инструменты» временно скрыт (10.12.2026), вернуть: import PersonalToolsSection from "@/components/PersonalToolsSection";
 
 const Index = () => {
   return (
@@ -16,7 +16,6 @@ const Index = () => {
       <HeroSection />
       <ServicesSection />
       <BookingSection />
-      <PersonalToolsSection />
       <GallerySection />
       <TestimonialsSection />
       <ContactSection />
