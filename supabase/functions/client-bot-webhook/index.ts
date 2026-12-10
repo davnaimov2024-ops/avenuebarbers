@@ -27,9 +27,15 @@ Deno.serve(async (req) => {
     const token = start[1]?.toLowerCase();
     const lang: Lang = start[2] === "tg" ? "tg" : "ru";
     if (!token) { await say(TEXTS[knownLang].help); return ok(); }
-    const { data: booking } = await db.from("bookings").select("client_phone").eq("pay_token", token).maybeSingle();
+    const { data: booking, error: findError } = await db.from("bookings").select("client_phone").eq("pay_token", token).maybeSingle();
+    if (findError) console.error("booking lookup failed:", JSON.stringify(findError));
     if (!booking) { await say(TEXTS[lang].badLink); return ok(); }
-    await db.from("client_reminders").upsert({ phone: booking.client_phone, chat_id: chatId, lang, opted_in: true }, { onConflict: "phone" });
+    const { error: saveError } = await db.from("client_reminders").upsert({ phone: booking.client_phone, chat_id: chatId, lang, opted_in: true }, { onConflict: "phone" });
+    if (saveError) {
+      console.error("client_reminders upsert failed:", JSON.stringify(saveError));
+      await say(TEXTS[lang].saveFailed);
+      return ok();
+    }
     await say(TEXTS[lang].linked);
     return ok();
   }
