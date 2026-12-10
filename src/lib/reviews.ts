@@ -34,7 +34,7 @@ export const fetchAllReviews = () => fetchAll(false);
 
 export async function submitReview(input: ReviewInput) {
   const v = reviewSchema.parse(input);
-  const { error } = await supabase.from("reviews").insert({ name_ru: v.name, name_tg: v.name, text_ru: v.text, text_tg: v.text, rating: v.rating, approved: false });
+  const { error } = await supabase.from("reviews").insert({ name_ru: v.name, name_tg: v.name, text_ru: v.text, text_tg: v.text, rating: v.rating });
   if (error) throw error;
 }
 

@@ -1,13 +1,15 @@
 import { FormEvent, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Star } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { reviewSchema, submitReview } from "@/lib/reviews";
+import { reviewSchema, reviewsKey, submitReview } from "@/lib/reviews";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 const ReviewForm = () => {
   const { t } = useLanguage();
+  const qc = useQueryClient();
   const f = t.testimonials.form;
   const [name, setName] = useState("");
   const [text, setText] = useState("");
@@ -19,7 +21,7 @@ const ReviewForm = () => {
     const parsed = reviewSchema.safeParse({ name, rating, text });
     if (!parsed.success) { setStatus("invalid"); return; }
     setStatus("sending");
-    try { await submitReview(parsed.data); setName(""); setText(""); setRating(5); setStatus("sent"); }
+    try { await submitReview(parsed.data); setName(""); setText(""); setRating(5); setStatus("sent"); void qc.invalidateQueries({ queryKey: reviewsKey }); }
     catch { setStatus("error"); }
   };
 
